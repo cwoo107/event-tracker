@@ -31,13 +31,13 @@
     380px detail rail) - see the bottom-sheet aside below.
   %>
   <div data-mobile-tabs-target="pane" data-tab="map" data-controller="bottom-sheet"
+       data-bottom-sheet-initial-value="<%= @selected_event.present? ? "half" : "hidden" %>"
        class="<%= "hidden" unless mobile_default_tab == "map" %> md:flex flex-1 md:flex-row relative overflow-hidden">
-    <main class="absolute inset-0 md:static md:flex-1 min-w-0 overflow-hidden bg-[#eef2ef]">
+    <main class="absolute inset-0 md:relative md:flex-1 min-w-0 overflow-hidden bg-[#eef2ef]">
       <%= render "events/map_canvas" %>
     </main>
 
     <aside data-bottom-sheet-target="sheet"
-           data-bottom-sheet-initial-value="<%= @selected_event.present? ? "half" : "hidden" %>"
            class="<%= @selected_event.present? ? "h-[50%]" : "hidden" %> md:block absolute inset-x-0 bottom-0 md:static md:w-[380px] md:h-auto md:flex-none overflow-y-auto rounded-t-2xl md:rounded-none shadow-[0_-8px_24px_rgba(15,23,42,0.15)] md:shadow-none border-t md:border-t-0 md:border-l border-slate-200 bg-white">
       <div data-bottom-sheet-target="handle"
            data-action="pointerdown->bottom-sheet#dragStart pointermove->bottom-sheet#dragMove pointerup->bottom-sheet#dragEnd pointercancel->bottom-sheet#dragEnd"
