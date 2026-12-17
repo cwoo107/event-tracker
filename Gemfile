@@ -68,6 +68,7 @@ gem "googleauth"
 # Recurring jobs (Google Calendar pull sync)
 gem "sidekiq-cron"
 # PDF export of the dashboard event log
+gem "matrix" # prawn 2.4 requires it without declaring it
 gem "prawn"
 gem "prawn-table"
 
