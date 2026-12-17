@@ -17,6 +17,11 @@
 
   <aside data-mobile-tabs-target="pane" data-tab="list"
          class="<%= "hidden" unless mobile_default_tab == "list" %> flex md:flex flex-1 md:flex-none flex-col w-full md:w-[340px] border-r border-slate-200 bg-white">
+    <%#
+      The filter form sits outside the frame it updates, so typing in the
+      search box isn't interrupted by its own results re-rendering.
+    %>
+    <%= render "events/sidebar_filters" %>
     <%= turbo_frame_tag "sidebar_lists", style: "display: contents;" do %>
       <%= render "events/sidebar" %>
     <% end %>
@@ -53,7 +58,7 @@
           # on turbo:frame-load to draw/clear the route line), not on the
           # turbo_frame_tag call itself.
         %>
-        <div data-route-geometry="<%= @selected_event&.drive_route_geometry.to_json %>" hidden></div>
+        <div data-route-geometry="<%= @selected_event&.trip&.route_geojson.to_json %>" hidden></div>
         <% if @editing_event %>
           <%= render "events/edit_form", event: @selected_event %>
         <% elsif @viewing_candidates %>

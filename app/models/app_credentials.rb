@@ -40,4 +40,40 @@ module AppCredentials
   def self.app_host
     ENV["APP_HOST"].presence || Rails.application.credentials.dig(:app, :host)
   end
+
+  # DigitalOcean Spaces (S3-compatible) for Active Storage - see
+  # config/storage.yml and config/initializers/active_storage.rb.
+  def self.do_spaces_access_key_id
+    ENV["DO_SPACES_ACCESS_KEY_ID"].presence || Rails.application.credentials.dig(:do_spaces, :access_key_id)
+  end
+
+  def self.do_spaces_secret_access_key
+    ENV["DO_SPACES_SECRET_ACCESS_KEY"].presence || Rails.application.credentials.dig(:do_spaces, :secret_access_key)
+  end
+
+  def self.do_spaces_region
+    ENV["DO_SPACES_REGION"].presence || Rails.application.credentials.dig(:do_spaces, :region)
+  end
+
+  def self.do_spaces_bucket
+    ENV["DO_SPACES_BUCKET"].presence || Rails.application.credentials.dig(:do_spaces, :bucket)
+  end
+
+  def self.do_spaces_endpoint
+    ENV["DO_SPACES_ENDPOINT"].presence || Rails.application.credentials.dig(:do_spaces, :endpoint)
+  end
+
+  # Active Storage only switches to the Spaces bucket once one is named,
+  # so nothing breaks before the env vars are set on Hatchbox.
+  def self.do_spaces_configured?
+    do_spaces_bucket.present?
+  end
+
+  def self.google_client_id
+    ENV["GOOGLE_CLIENT_ID"].presence || Rails.application.credentials.dig(:google, :client_id)
+  end
+
+  def self.google_client_secret
+    ENV["GOOGLE_CLIENT_SECRET"].presence || Rails.application.credentials.dig(:google, :client_secret)
+  end
 end

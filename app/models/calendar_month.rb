@@ -1,10 +1,46 @@
+# One month of the calendar screen: a Sunday-first grid of DayCells, each
+# holding that day's entries in display order - all-day items first, then
+# by start time. Three kinds of entry (see calendar_month/*):
+#
+# - EventEntry       an app event, on its start date
+# - TravelDayEntry   an overnight event's travel day, on its travel_date
+# - ExternalEntry    a Google Calendar item, on every day it spans (only
+#                    when the account has a Google connection, and not
+#                    while filtering by host - they have no host)
+#
+# Optionally filtered by host with EventFilter's liaison values ("12",
+# "unassigned", "user-7"). The pacing figures always cover the whole team.
 class CalendarMonth
-  DayCell = Struct.new(:date, :in_month, :events, keyword_init: true)
+  DayCell = Struct.new(:date, :in_month, :entries, keyword_init: true) do
+    def events
+      entries.grep(EventEntry).map(&:event)
+    end
+  end
 
-  def initialize(account:, year:, month:, pool: nil)
+  def initialize(account:, year:, month:, pool: nil, liaison: nil)
     @account = account
     @date = Date.new(year, month, 1)
     @pool = (pool || account.liaisons.active).to_a
+    @filter = EventFilter.new(account: account, params: { liaison: liaison.to_s })
+  end
+
+  # The normalized host filter ("all" when none or unrecognized).
+  def liaison
+    @filter.liaison
+  end
+
+  def filtered?
+    liaison != "all"
+  end
+
+  def google_events?
+    return @google_events if defined?(@google_events)
+
+    @google_events = !filtered? && @account.google_calendar_connection.present?
+  end
+
+  def cell_for(date)
+    weeks.flatten.find { |cell| cell.date == date }
   end
 
   def year
@@ -60,18 +96,46 @@ class CalendarMonth
     first_grid_day = first_day - first_day.wday.days
     last_day = @date.end_of_month
     last_grid_day = last_day + (6 - last_day.wday).days
+    grid = first_grid_day..last_grid_day
 
-    events_by_date = events_in_grid(first_grid_day, last_grid_day).group_by { |event| event.starts_at.to_date }
+    entries_by_date = entries_by_date(grid)
 
-    (first_grid_day..last_grid_day).each_slice(7).map do |week_dates|
+    grid.each_slice(7).map do |week_dates|
       week_dates.map do |date|
-        DayCell.new(date: date, in_month: date.month == month, events: events_by_date[date] || [])
+        DayCell.new(date: date, in_month: date.month == month, entries: entries_by_date[date].sort_by(&:sort_key))
       end
     end
   end
 
-  def events_in_grid(first_grid_day, last_grid_day)
-    @account.events.includes(:liaisons).where(starts_at: first_grid_day.beginning_of_day..last_grid_day.end_of_day).order(:starts_at)
+  def entries_by_date(grid)
+    by_date = Hash.new { |hash, date| hash[date] = [] }
+    (event_entries(grid) + external_entries(grid)).each do |entry|
+      entry.dates.each { |date| by_date[date] << entry if grid.cover?(date) }
+    end
+    by_date
+  end
+
+  # One query for both the events starting in the grid and the travel
+  # days falling in it, hosts preloaded (labels and colors read them).
+  def event_entries(grid)
+    times = grid.first.beginning_of_day..grid.last.end_of_day
+    scope = @filter.events
+    events = scope.where(starts_at: times)
+                  .or(scope.where(overnight_approved: true, travel_date: grid).where.not(status: :cancelled))
+
+    events.flat_map do |event|
+      entries = []
+      entries << EventEntry.new(event) if times.cover?(event.starts_at)
+      entries << TravelDayEntry.new(event) if event.travel_day? && !event.cancelled? && grid.cover?(event.travel_date)
+      entries
+    end
+  end
+
+  def external_entries(grid)
+    return [] unless google_events?
+
+    @account.external_calendar_events.overlapping(grid.first.beginning_of_day..grid.last.end_of_day)
+            .chronological.map { |external| ExternalEntry.new(external) }
   end
 
   def events_in_month

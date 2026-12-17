@@ -3,7 +3,9 @@ module Scoring
     # "Earliest departure from home 06:00; latest return 21:00." Backed by
     # two AssignmentRule rows (earliest_departure_minutes,
     # latest_return_minutes) since either can be enabled independently, but
-    # checked together here since both read the same implied times.
+    # checked together here since both read the same implied times. Uses
+    # the whole trip (Trip): for chained events, "from home" is when the
+    # liaison leaves HQ for the first stop and gets back from the last.
     class DepartureReturnWindow
       def initialize(event, _liaison, earliest_departure_minutes:, latest_return_minutes:)
         @event = event
@@ -21,11 +23,15 @@ module Scoring
       private
 
       def departure_minutes
-        minutes_since_midnight(@event.implied_departure_time)
+        minutes_since_midnight(trip.departure_time)
       end
 
       def return_minutes
-        minutes_since_midnight(@event.implied_return_time)
+        minutes_since_midnight(trip.return_time)
+      end
+
+      def trip
+        @trip ||= @event.trip
       end
 
       def minutes_since_midnight(time)

@@ -30,6 +30,7 @@ Rails.application.configure do
   config.cache_store = :memory_store
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
+  # :local until a DigitalOcean Spaces bucket is configured - see config/initializers/active_storage.rb.
   config.active_storage.service = :local
 
   # Don't care if the mailer can't send.
@@ -61,6 +62,10 @@ Rails.application.configure do
 
   # Append comments with runtime information tags to SQL queries in logs.
   config.active_record.query_log_tags_enabled = true
+
+  # Jobs run on the Sidekiq worker in Procfile.dev, as in production (and
+  # where sidekiq-cron's config/schedule.yml jobs land anyway).
+  config.active_job.queue_adapter = :sidekiq
 
   # Highlight code that enqueued background job in logs.
   config.active_job.verbose_enqueue_logs = true

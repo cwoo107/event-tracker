@@ -1,0 +1,33 @@
+<%# The detail panel's driving tile: where the inbound leg starts (HQ or
+    the previous event in a chain), where it goes after (back to HQ or on
+    to the next event), and the whole trip's total, HQ and back. %>
+<% next_event = event.continuing_event %>
+<% trip = event.trip %>
+<div class="bg-white p-3">
+  <p class="text-[11px] text-slate-400">Driving</p>
+  <% if event.drive_time_minutes || event.return_drive_time_minutes %>
+    <p class="text-[13px] font-medium text-slate-800">
+      <%= format_drive_time(trip.total_drive_time_minutes) || "&mdash;".html_safe %>
+      <% if trip.total_drive_distance_miles %>| <%= number_with_delimiter(trip.total_drive_distance_miles.round) %>mi<% end %> total
+    </p>
+    <p class="text-[11px] text-slate-500 mt-0.5 truncate">
+      From <%= event.drive_origin_name %> | <%= format_drive_time(event.drive_time_minutes) || "&mdash;".html_safe %>
+    </p>
+    <p class="text-[11px] text-slate-500 truncate">
+      <% if next_event %>
+        Continues to <%= link_to next_event.title, event_path(next_event), data: { turbo_frame: local_assigns.fetch(:frame, "event_detail") },
+                               class: "text-brand-700 hover:text-brand-800" %>
+      <% else %>
+        Back to HQ | <%= format_drive_time(event.return_drive_time_minutes) || "&mdash;".html_safe %>
+      <% end %>
+    </p>
+    <% if trip.chained? %>
+      <p class="text-[11px] text-slate-400">Total covers the whole trip, HQ and back</p>
+    <% end %>
+  <% else %>
+    <p class="text-[13px] font-medium text-slate-800">Not yet calculated</p>
+    <% if event.drive_origin_event %>
+      <p class="text-[11px] text-slate-500 truncate">From <%= event.drive_origin_name %></p>
+    <% end %>
+  <% end %>
+</div>

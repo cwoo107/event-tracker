@@ -78,7 +78,7 @@ class Liaison < ApplicationRecord
   end
 
   def available_weeks(year = Date.current.year)
-    [AssignmentSetting.for(account).work_weeks_per_year - vacation_weeks(year), 0].max
+    [ AssignmentSetting.for(account).work_weeks_per_year - vacation_weeks(year), 0 ].max
   end
 
   def annual_target(year = Date.current.year)
@@ -105,14 +105,17 @@ class Liaison < ApplicationRecord
     active_assignments.joins(:event).merge(Event.counted_toward_load.where(starts_at: range)).count
   end
 
+  # Every leg actually driven: each event's inbound leg plus its return
+  # leg (present only when the trip goes back to HQ from that event), so
+  # a chained HQ -> E1 -> E2 -> HQ day counts each mile exactly once.
   def drive_hours(range)
     active_assignments.joins(:event).merge(Event.counted_toward_load.where(starts_at: range))
-                       .sum("COALESCE(events.drive_time_seconds, 0) * 2") / 3600.0
+                       .sum("COALESCE(events.drive_time_seconds, 0) + COALESCE(events.return_drive_time_seconds, 0)") / 3600.0
   end
 
   def miles(range)
     active_assignments.joins(:event).merge(Event.counted_toward_load.where(starts_at: range))
-                       .sum("COALESCE(events.drive_distance_meters, 0) * 2") / 1609.344
+                       .sum("COALESCE(events.drive_distance_meters, 0) + COALESCE(events.return_drive_distance_meters, 0)") / 1609.344
   end
 
   def weekend_count(range)
@@ -165,7 +168,7 @@ class Liaison < ApplicationRecord
   def long_haul_assignment_on(date, threshold_miles)
     active_assignments.joins(:event).includes(:event)
                        .merge(Event.where(starts_at: date.beginning_of_day..date.end_of_day))
-                       .detect { |assignment| (assignment.event.drive_distance_miles || 0) >= threshold_miles.to_f }
+                       .detect { |assignment| (assignment.event.longest_leg_distance_miles || 0) >= threshold_miles.to_f }
   end
 
   private
@@ -179,8 +182,8 @@ class Liaison < ApplicationRecord
     year_end = Date.new(year, 12, 31)
 
     liaison_time_offs.sum do |time_off|
-      overlap_start = [time_off.starts_on, year_start].max
-      overlap_end = [time_off.ends_on, year_end].min
+      overlap_start = [ time_off.starts_on, year_start ].max
+      overlap_end = [ time_off.ends_on, year_end ].min
       overlap_end >= overlap_start ? (overlap_end - overlap_start + 1).to_i : 0
     end
   end

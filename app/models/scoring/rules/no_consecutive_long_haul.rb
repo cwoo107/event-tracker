@@ -22,7 +22,7 @@ module Scoring
       private
 
       def long_haul?(event)
-        (event.drive_distance_miles || 0) >= @threshold_miles.to_f
+        (event.longest_leg_distance_miles || 0) >= @threshold_miles.to_f
       end
 
       def adjacent_long_haul_assignment

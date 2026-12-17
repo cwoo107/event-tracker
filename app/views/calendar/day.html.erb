@@ -1,0 +1,21 @@
+<%= turbo_frame_tag "modal" do %>
+  <%= render "shared/modal_header", title: @cell.date.strftime("%A, %B %-d, %Y"),
+        subtitle: pluralize(@cell.entries.size, "item") %>
+
+  <div class="p-5 space-y-4">
+    <% if @cell.entries.any? %>
+      <div class="space-y-1.5">
+        <% @cell.entries.each do |entry| %>
+          <%= render entry, row: true %>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-[13px] text-slate-400">Nothing on the calendar this day.</p>
+    <% end %>
+
+    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+      <button type="button" data-action="modal#close" class="<%= btn_class(:quiet) %>">Close</button>
+      <%= link_to "New event on this day", new_event_path(date: @cell.date.iso8601), class: btn_class(:primary) %>
+    </div>
+  </div>
+<% end %>

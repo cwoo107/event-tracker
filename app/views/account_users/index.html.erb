@@ -1,6 +1,6 @@
 <% content_for :title, "Account settings | USAN Event Liaison Tracker" %>
 
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+<div class="px-4 sm:px-6 py-6 sm:py-10">
   <h1 class="text-xl font-semibold text-slate-900">Account settings</h1>
   <p class="text-[13px] text-slate-500 mt-1 mb-8">
     Everyone here can sign in and manage this account's events and liaisons. Field liaisons are added from the
@@ -93,6 +93,8 @@
       <% end %>
     </div>
   </section>
+
+  <%= render "google_calendar_connections/card", connection: Current.account.google_calendar_connection %>
 
   <%= render "account_users/catalog_section", frame_id: "event_types_frame", heading: "Event types", items: @event_types, new_item: @new_event_type,
         add_label: "New event type", item_url: ->(item) { event_type_path(item) }, collection_url: event_types_path %>

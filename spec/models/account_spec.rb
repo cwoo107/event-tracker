@@ -1,6 +1,9 @@
 require "rails_helper"
 
 RSpec.describe Account, type: :model do
+  it { is_expected.to have_one(:google_calendar_connection).dependent(:destroy) }
+  it { is_expected.to have_many(:external_calendar_events).dependent(:destroy) }
+
   describe "office location" do
     it "builds office_location from the submitted latitude/longitude" do
       account = create(:account, office_latitude: 38.0116, office_longitude: -122.0247)

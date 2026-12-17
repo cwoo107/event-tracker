@@ -1,4 +1,4 @@
-<p>Hi <%= @liaison.name.split.first %>,</p>
+<p>Hi <%= @host.name.split.first %>,</p>
 <p>
   You've been assigned to <strong><%= @event.title %></strong>
   (<%= @assignment.assignment_method.capitalize %>-assigned<%= @assignment.score ? ", score #{@assignment.score.round}" : "" %>).
@@ -21,21 +21,14 @@
       <%= [@event.venue_name, @event.address, @event.city].select(&:present?).join(", ") %>
     </td>
   </tr>
-  <% if @event.drive_time_minutes %>
-    <tr>
-      <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Drive from HQ</td>
-      <td style="padding: 6px 0; color: #1e293b; font-weight: 600;">
-        <%= @event.drive_time_minutes %>m | <%= @event.drive_distance_miles %>mi each way
-      </td>
-    </tr>
-  <% end %>
+  <%= render "liaison_mailer/drive", event: @event %>
   <tr>
     <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Prep / teardown</td>
     <td style="padding: 6px 0; color: #1e293b; font-weight: 600;"><%= @event.prep_minutes %>m / <%= @event.teardown_minutes %>m</td>
   </tr>
   <% if @event.estimated_attendees.present? %>
     <tr>
-      <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Expected attendees</td>
+      <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Attendance</td>
       <td style="padding: 6px 0; color: #1e293b; font-weight: 600;"><%= @event.estimated_attendees %></td>
     </tr>
   <% end %>

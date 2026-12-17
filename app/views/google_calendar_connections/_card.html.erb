@@ -1,0 +1,72 @@
+<%# Google Calendar sync card on the Account settings screen (admins only - the whole screen is). %>
+<section id="google-calendar" class="mt-8">
+  <h2 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-3">Google Calendar</h2>
+  <p class="text-[12px] text-slate-500 mb-3">
+    Events made here are sent to one Google calendar, events added in Google show up on the calendar here in blue,
+    and edits flow both ways. Approved overnight stays add a travel-day entry too.
+  </p>
+
+  <div class="border border-slate-200 rounded-lg p-4">
+    <% if connection.nil? && !GoogleCalendar.configured? %>
+      <p class="text-[13px] text-slate-400">
+        Google Calendar sync isn't set up for this app yet. It needs a Google OAuth client
+        (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) before anyone can connect.
+      </p>
+    <% elsif connection.nil? %>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-[13px] text-slate-500">Not connected. You'll sign in with Google and pick which calendar to use.</p>
+        <%= link_to "Connect Google Calendar", new_google_calendar_connection_path, data: { turbo: false }, class: btn_class(:primary) %>
+      </div>
+    <% else %>
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-medium text-slate-900 truncate">
+              <%= connection.google_email.presence || "Google account" %>
+            </p>
+            <p class="text-[12px] text-slate-500">
+              <% if connection.calendar_name.present? %>
+                Syncing with <%= connection.calendar_name %>
+              <% else %>
+                No calendar chosen yet
+              <% end %>
+              |
+              <% if connection.last_synced_at %>
+                Last synced <%= time_ago_in_words(connection.last_synced_at) %> ago
+              <% else %>
+                Not synced yet
+              <% end %>
+            </p>
+          </div>
+          <%= google_calendar_status_badge(connection) %>
+        </div>
+
+        <% if connection.needs_reconnect? %>
+          <div class="flex flex-wrap items-center justify-between gap-3 text-[12px] text-amber-700 bg-amber-50 rounded-md px-2.5 py-1.5">
+            <span><%= connection.last_sync_error %></span>
+            <%= link_to "Reconnect", new_google_calendar_connection_path, data: { turbo: false }, class: btn_class(:text) %>
+          </div>
+        <% elsif connection.last_sync_error.present? %>
+          <p class="text-[12px] text-rose-700 bg-rose-50 rounded-md px-2.5 py-1.5">
+            Last sync failed: <%= connection.last_sync_error %>
+          </p>
+        <% end %>
+
+        <% unless connection.needs_reconnect? %>
+          <%= turbo_frame_tag "google_calendar_choices", src: calendars_google_calendar_connection_path, loading: :lazy do %>
+            <p class="text-[12px] text-slate-400">Loading your Google calendars&hellip;</p>
+          <% end %>
+        <% end %>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <% if connection.syncable? %>
+            <%= button_to "Sync now", sync_google_calendar_connection_path, class: btn_class(:secondary) %>
+          <% end %>
+          <%= button_to "Disconnect", google_calendar_connection_path, method: :delete,
+                data: { turbo_confirm: "Disconnect Google Calendar? Events already in Google stay there but stop updating, and Google events disappear from the calendar here." },
+                class: btn_class(:danger) %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</section>

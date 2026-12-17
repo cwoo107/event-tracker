@@ -1,0 +1,15 @@
+<%= form_with url: map_path, method: :get,
+      data: { turbo_frame: "sidebar_lists", turbo_action: "advance", controller: "auto-submit" },
+      class: "p-4 border-b border-slate-100 space-y-3" do |f| %>
+  <%# first submit button = what Enter in the search box presses; keeps it from triggering the view toggle %>
+  <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Apply filters</button>
+  <%# carries the currently-open event forward so re-searching doesn't lose the sidebar's active-row highlight %>
+  <%= f.hidden_field :event_id, value: params[:event_id] || @selected_event&.id, id: nil %>
+
+  <div class="flex items-center justify-between gap-2">
+    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Events</p>
+    <%= render "events/view_toggle", current: :map %>
+  </div>
+
+  <%= render "events/filter_fields", f: f, filter: @filter %>
+<% end %>

@@ -1,4 +1,4 @@
-<p>Hi <%= @liaison.name.split.first %>,</p>
+<p>Hi <%= @host.name.split.first %>,</p>
 <p>
   Just a reminder - <strong><%= @event.title %></strong> is tomorrow,
   <%= @event.starts_at.strftime("%A, %B %-d") %>.
@@ -21,14 +21,7 @@
       <%= [@event.venue_name, @event.address, @event.city].select(&:present?).join(", ") %>
     </td>
   </tr>
-  <% if @event.drive_time_minutes %>
-    <tr>
-      <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Drive from HQ</td>
-      <td style="padding: 6px 0; color: #1e293b; font-weight: 600;">
-        <%= @event.drive_time_minutes %>m | <%= @event.drive_distance_miles %>mi each way
-      </td>
-    </tr>
-  <% end %>
+  <%= render "liaison_mailer/drive", event: @event %>
 </table>
 
 <% if @event.google_maps_directions_url %>

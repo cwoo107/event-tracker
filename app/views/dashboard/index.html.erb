@@ -1,155 +1,326 @@
 <% content_for :title, "Dashboard | USAN Event Liaison Tracker" %>
 <%= native_navbar_tag("Dashboard") %>
+<%# Landscape for the wide log table; Tailwind has no utility for @page. %>
+<style media="print">@page { size: letter landscape; margin: 0.4in; }</style>
 
-<div class="max-w-8xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-    <h1 class="text-xl font-semibold text-slate-900">Liaison load &amp; balance</h1>
-    <div class="flex gap-1.5 flex-wrap">
-      <% dashboard_range_options.each do |value, label| %>
-        <%= link_to label, dashboard_path(range: value),
-              class: "px-3 py-1.5 text-[12px] font-medium rounded-md #{@report.range == value ? 'bg-brand-700 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}" %>
+<% totals = @log.totals %>
+<div class="px-4 sm:px-6 py-6 sm:py-8 print:p-0">
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6 print:mb-4">
+    <div>
+      <p class="hidden print:block text-[11px] font-semibold uppercase tracking-wide text-slate-500"><%= Current.account.name %></p>
+      <h1 class="text-xl font-semibold text-slate-900">Event log</h1>
+      <p class="text-[13px] text-slate-500 mt-1">
+        <%= event_log_period_heading(@log) %> | <%= event_log_count_summary(totals) %>
+      </p>
+      <p class="hidden print:block text-[12px] text-slate-500">
+        <%= @log.filter_labels.values.join(" | ") %> | Generated <%= @log.generated_at.strftime("%b %-d, %Y, %H:%M") %>
+      </p>
+    </div>
+    <div class="flex items-center gap-2 print:hidden">
+      <%= link_to "This week", "#operations", class: "text-[12px] font-medium text-brand-700 hover:text-brand-800 mr-1" %>
+      <button type="button" data-controller="print" data-action="print#print" class="<%= dashboard_secondary_button_class %>">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+        Print
+      </button>
+      <%= link_to dashboard_path(@log.to_params.merge(format: :pdf)), data: { turbo: false }, class: dashboard_secondary_button_class do %>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        Export PDF
       <% end %>
     </div>
   </div>
-  <p class="text-[13px] text-slate-500 mb-6">
-    <%= AssignmentSetting.for(Current.account).work_weeks_per_year %>-week calendar |
-    <%= AssignmentSetting.for(Current.account).weekly_target %> events per liaison per week |
-    <%= AssignmentSetting.for(Current.account).work_weeks_per_year * AssignmentSetting.for(Current.account).weekly_target %> events per liaison annually
-    | showing <%= @report.range_label %>
+
+  <%= form_with url: dashboard_path, method: :get, data: { controller: "auto-submit", turbo_action: "advance" },
+        class: "bg-white border border-slate-200 rounded-lg p-4 mb-6 space-y-3 print:hidden" do |f| %>
+    <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+      <fieldset class="flex flex-wrap gap-1.5">
+        <legend class="sr-only">Reporting period</legend>
+        <% reporting_period_options.each do |value, label| %>
+          <label class="<%= event_filter_segment_class %>">
+            <%= f.radio_button :range, value, checked: @log.period.preset == value, class: "sr-only", data: { action: "change->auto-submit#submit" } %>
+            <%= label %>
+          </label>
+        <% end %>
+      </fieldset>
+
+      <% if @log.period.preset == "month" %>
+        <%= f.select :month, options_for_select(@log.period.month_options, @log.period.month_key), {},
+              aria: { label: "Month" }, data: { action: "change->auto-submit#submit" }, class: "#{form_field_class} lg:w-48" %>
+      <% elsif @log.period.preset == "custom" %>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= f.date_field :from, value: @log.period.starts_on, aria: { label: "From" }, class: "#{form_field_class} w-auto" %>
+          <span class="text-[13px] text-slate-400">&ndash;</span>
+          <%= f.date_field :to, value: @log.period.ends_on, aria: { label: "To" }, class: "#{form_field_class} w-auto" %>
+          <button type="submit" class="<%= dashboard_secondary_button_class %>">Apply</button>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <%= f.select :liaison, liaison_filter_options(@log.filter), {},
+            aria: { label: "Filter by host" }, data: { action: "change->auto-submit#submit" }, class: form_field_class %>
+      <%= f.select :type, event_log_type_options(@log), {},
+            aria: { label: "Filter by event type" }, data: { action: "change->auto-submit#submit" }, class: form_field_class %>
+      <%= f.select :status, event_log_status_options(@log), {},
+            aria: { label: "Filter by status" }, data: { action: "change->auto-submit#submit" }, class: form_field_class %>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 print:grid-cols-7 gap-3 print:gap-2 mb-2">
+    <%= stat_tile "Events hosted", number_with_delimiter(totals.hosted) %>
+    <%= stat_tile "Completed", number_with_delimiter(totals.completed) %>
+    <%= stat_tile "Attendance", number_with_delimiter(totals.attendance) %>
+    <%= stat_tile "Miles driven", number_with_delimiter(totals.miles) %>
+    <%= stat_tile "Drive hours", number_with_delimiter(totals.drive_hours) %>
+    <%= stat_tile "Weekend events", number_with_delimiter(totals.weekend) %>
+    <%= stat_tile "Overnight stays", number_with_delimiter(totals.overnight) %>
+  </div>
+  <p class="text-[12px] text-slate-500 mb-8 print:mb-5">
+    Totals count hosted events (assigned or completed). Drive figures are round trips, with chained events counted once.
   </p>
 
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
-    <div class="border border-slate-200 rounded-lg p-3 bg-white">
-      <p class="text-[11px] text-slate-400">Open requests</p>
-      <p class="text-[20px] font-semibold text-slate-900"><%= @report.open_requests_count %></p>
-    </div>
-    <div class="border border-slate-200 rounded-lg p-3 bg-white">
-      <p class="text-[11px] text-slate-400">Assigned this week</p>
-      <p class="text-[20px] font-semibold text-slate-900"><%= @report.assigned_this_week_count %> / <%= @report.total_this_week_count %></p>
-    </div>
-    <div class="border border-slate-200 rounded-lg p-3 bg-white">
-      <p class="text-[11px] text-slate-400">Avg drive / event</p>
-      <p class="text-[20px] font-semibold text-slate-900"><%= @report.average_drive_minutes %>m</p>
-    </div>
-    <div class="border border-slate-200 rounded-lg p-3 bg-white">
-      <p class="text-[11px] text-slate-400">Weekend events</p>
-      <p class="text-[20px] font-semibold text-slate-900"><%= @report.weekend_event_count %></p>
-    </div>
-    <div class="border border-slate-200 rounded-lg p-3 bg-white">
-      <p class="text-[11px] text-slate-400">Flagged</p>
-      <p class="text-[20px] font-semibold text-slate-900"><%= @report.burnout_watch.size %></p>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-    <div class="lg:col-span-2">
-      <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Per-liaison breakdown</h2>
-      <div class="border border-slate-200 rounded-lg overflow-hidden bg-white overflow-x-auto">
-        <table class="w-full text-[13px]">
+  <div class="grid grid-cols-1 lg:grid-cols-4 print:grid-cols-4 gap-6 print:gap-4 mb-8 print:mb-5">
+    <div class="lg:col-span-2 print:col-span-2 print:break-inside-avoid">
+      <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Workload by host</h2>
+      <div class="border border-slate-200 rounded-lg overflow-hidden overflow-x-auto bg-white print:overflow-visible">
+        <table class="w-full text-[13px] print:text-[11px]">
           <thead>
             <tr class="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
-              <th class="px-3 py-2">Liaison</th>
-              <th class="px-3 py-2">YTD vs target</th>
-              <th class="px-3 py-2 text-right">This wk</th>
-              <th class="px-3 py-2 text-right">Wknd</th>
-              <th class="px-3 py-2 text-right">Drive hrs</th>
+              <th class="px-3 py-2">Host</th>
+              <th class="px-3 py-2 text-right">Events</th>
+              <th class="px-3 py-2 text-right">Weekend</th>
               <th class="px-3 py-2 text-right">Miles</th>
-              <th class="px-3 py-2 text-right">Risk</th>
+              <th class="px-3 py-2 text-right whitespace-nowrap">Drive hrs</th>
+              <th class="px-3 py-2 text-right print:hidden">Risk</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <% @report.liaison_rows.each do |row| %>
+            <% @log.host_rows.each do |row| %>
               <tr>
                 <td class="px-3 py-2">
-                  <%= link_to liaison_path(row.liaison), class: "flex items-center gap-2 hover:text-brand-700" do %>
-                    <span class="w-2 h-2 rounded-full flex-none" style="background: <%= row.liaison.color %>"></span>
-                    <%= row.liaison.name %>
+                  <% if row.liaison %>
+                    <%= link_to liaison_path(row.liaison), class: "flex items-center gap-2 hover:text-brand-700" do %>
+                      <span class="w-2 h-2 rounded-full flex-none" style="background: <%= row.color %>"></span>
+                      <%= row.name %>
+                    <% end %>
+                  <% else %>
+                    <span class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full flex-none" style="background: <%= row.color %>"></span>
+                      <%= row.name %>
+                    </span>
                   <% end %>
                 </td>
-                <td class="px-3 py-2">
-                  <div class="flex items-center gap-2">
-                    <div class="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <% percent = row.annual_target.positive? ? [(row.ytd_count.to_f / row.annual_target * 100), 100].min : 0 %>
-                      <div class="h-full bg-brand-600" style="width: <%= percent %>%"></div>
-                    </div>
-                    <span class="text-[12px] text-slate-500"><%= row.ytd_count %>/<%= row.annual_target %></span>
-                  </div>
-                </td>
-                <td class="px-3 py-2 text-right"><%= row.weekly_count %></td>
-                <td class="px-3 py-2 text-right"><%= row.weekend_count %></td>
-                <td class="px-3 py-2 text-right"><%= row.drive_hours %></td>
-                <td class="px-3 py-2 text-right"><%= number_with_delimiter(row.miles) %></td>
-                <td class="px-3 py-2 text-right"><%= risk_badge(row.risk) %></td>
+                <td class="px-3 py-2 text-right tabular-nums"><%= number_with_delimiter(row.events) %></td>
+                <td class="px-3 py-2 text-right tabular-nums"><%= number_with_delimiter(row.weekend) %></td>
+                <td class="px-3 py-2 text-right tabular-nums"><%= number_with_delimiter(row.miles) %></td>
+                <td class="px-3 py-2 text-right tabular-nums"><%= number_with_delimiter(row.drive_hours) %></td>
+                <td class="px-3 py-2 text-right print:hidden"><%= risk_badge(@report.risk_assessment.for(row.liaison)) if row.liaison %></td>
               </tr>
+            <% end %>
+            <% if @log.host_rows.none? %>
+              <tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Nobody hosted anything in this period.</td></tr>
             <% end %>
           </tbody>
         </table>
       </div>
     </div>
 
-    <div>
-      <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Burnout watch</h2>
-      <div class="border border-slate-200 rounded-lg bg-white p-3 space-y-3">
-        <% if @report.burnout_watch.any? %>
-          <% @report.burnout_watch.each do |result| %>
-            <div class="flex items-start gap-2">
-              <span class="w-2 h-2 rounded-full flex-none mt-1.5" style="background: <%= result.liaison.color %>"></span>
-              <div>
-                <p class="text-[13px] font-medium text-slate-900"><%= result.liaison.name %></p>
-                <p class="text-[12px] text-slate-500"><%= result.reasons.join(". ") %>.</p>
+    <% [ [ "By event type", @log.counts_by_type ], [ "By region", @log.counts_by_region ] ].each do |heading, counts| %>
+      <div class="print:break-inside-avoid">
+        <h2 class="text-[13px] font-semibold text-slate-900 mb-3"><%= heading %></h2>
+        <div class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+          <% counts.each do |name, count| %>
+            <div class="px-3 py-2 print:py-1.5">
+              <div class="flex items-center justify-between gap-3 text-[13px] print:text-[11px]">
+                <span class="text-slate-700 truncate"><%= name %></span>
+                <span class="tabular-nums text-slate-900 font-medium"><%= number_with_delimiter(count) %></span>
+              </div>
+              <div class="mt-1 h-1 bg-slate-100 rounded-full overflow-hidden print:hidden">
+                <div class="h-full bg-brand-600" style="width: <%= breakdown_bar_percent(count, counts) %>%"></div>
               </div>
             </div>
           <% end %>
-        <% else %>
-          <p class="text-[13px] text-slate-400">Nobody's flagged right now.</p>
+          <% if counts.none? %>
+            <p class="px-3 py-3 text-[13px] text-slate-400">No hosted events in this period.</p>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <section class="mb-10 print:mb-0 print:break-before-page">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+      <h2 class="text-[13px] font-semibold text-slate-900">Every event, <%= @log.period.date_range_label %></h2>
+      <p class="text-[12px] text-slate-500"><%= event_log_count_summary(totals) %></p>
+    </div>
+    <div class="border border-slate-200 rounded-lg overflow-hidden overflow-x-auto bg-white print:overflow-visible print:border-0 print:rounded-none">
+      <table class="w-full text-[13px] print:text-[10px]">
+        <thead>
+          <tr class="border-b border-slate-100 print:border-slate-300 text-left text-[11px] print:text-[9px] uppercase tracking-wide text-slate-400 print:text-slate-500">
+            <th class="px-3 py-2 print:px-1.5">Date</th>
+            <th class="px-3 py-2 print:px-1.5">Event</th>
+            <th class="px-3 py-2 print:px-1.5">Type</th>
+            <th class="px-3 py-2 print:px-1.5">Location</th>
+            <th class="px-3 py-2 print:px-1.5">Hosts</th>
+            <th class="px-3 py-2 print:px-1.5">Status</th>
+            <th class="px-3 py-2 print:px-1.5 text-right">Attendance</th>
+            <th class="px-3 py-2 print:px-1.5 text-right">Miles</th>
+            <th class="px-3 py-2 print:px-1.5 text-right">Drive</th>
+            <th class="px-3 py-2 print:px-1.5">Overnight</th>
+            <th class="px-3 py-2 print:px-1.5">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @log.events.each do |event| %>
+            <tr class="hover:bg-slate-50 align-top print:break-inside-avoid">
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 whitespace-nowrap">
+                <%= event.starts_at.strftime("%a, %b %-d") %>
+                <p class="text-[11px] print:text-[9px] text-slate-500">
+                  <%= event.starts_at.year unless event.starts_at.year == Date.current.year %>
+                  <%= event.starts_at.strftime("%H:%M") %>&ndash;<%= event.ends_at.strftime("%H:%M") %>
+                </p>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 min-w-[180px] print:min-w-0">
+                <%= link_to event.title, event_path(event), class: "font-medium text-slate-900 hover:text-brand-700" %>
+                <p class="text-[11px] print:text-[9px] text-slate-500"><%= event.reference_code %></p>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5">
+                <span class="whitespace-nowrap print:whitespace-normal text-[11px] print:text-[10px] font-medium text-slate-500 bg-slate-100 print:bg-transparent px-1.5 print:px-0 py-0.5 rounded"><%= event.event_type.name %></span>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 whitespace-nowrap print:whitespace-normal">
+                <%= event.city.presence || "—" %>
+                <% if event.county.present? %><p class="text-[11px] print:text-[9px] text-slate-500"><%= event.county %> County</p><% end %>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5">
+                <% if event.host_assignments.any? %>
+                  <div class="space-y-0.5">
+                    <% event.host_assignments.each do |assignment| %>
+                      <div class="flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-2 h-2 rounded-full flex-none print:hidden" style="background: <%= assignment.host_color %>"></span>
+                        <span class="text-slate-700"><%= assignment.host_name %></span>
+                        <span class="text-[11px] print:text-[9px] text-slate-400"><%= assignment.role_primary? ? "Primary" : "Secondary" %></span>
+                      </div>
+                    <% end %>
+                  </div>
+                <% else %>
+                  <span class="text-slate-400">Unassigned</span>
+                <% end %>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5"><%= event_status_badge(event) %></td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 text-right tabular-nums">
+                <%= event.estimated_attendees ? number_with_delimiter(event.estimated_attendees) : "—" %>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 text-right tabular-nums">
+                <%= event.total_drive_distance_miles ? number_with_delimiter(event.total_drive_distance_miles.round) : "—" %>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 text-right tabular-nums whitespace-nowrap">
+                <%= format_drive_time(event.total_drive_time_minutes) || "—" %>
+              </td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 whitespace-nowrap"><%= event_log_overnight(event) || "—" %></td>
+              <td class="px-3 py-2.5 print:px-1.5 print:py-1.5 text-[12px] print:text-[9px] text-slate-500">
+                <% if event.general_notes.present? %>
+                  <p class="line-clamp-2 min-w-[180px] max-w-[36ch] print:line-clamp-none print:max-w-none print:min-w-0 whitespace-pre-line" title="<%= event.general_notes %>"><%= event.general_notes %></p>
+                <% else %>
+                  <span class="text-slate-300">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <% if @log.events.none? %>
+            <tr>
+              <td colspan="11" class="px-3 py-6 text-center text-slate-400">
+                <%= @log.filtered? ? "No events match these filters in this period." : "No events in this period." %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+        <% if @log.events.any? %>
+          <tfoot class="print:table-row-group">
+            <tr class="border-t border-slate-200 print:border-slate-400 font-semibold text-slate-900 print:break-inside-avoid">
+              <td colspan="6" class="px-3 py-2.5 print:px-1.5">Totals | <%= pluralize(number_with_delimiter(totals.hosted), "hosted event") %></td>
+              <td class="px-3 py-2.5 print:px-1.5 text-right tabular-nums"><%= number_with_delimiter(totals.attendance) %></td>
+              <td class="px-3 py-2.5 print:px-1.5 text-right tabular-nums"><%= number_with_delimiter(totals.miles) %></td>
+              <td class="px-3 py-2.5 print:px-1.5 text-right tabular-nums whitespace-nowrap"><%= format_drive_time(totals.drive_minutes) %></td>
+              <td class="px-3 py-2.5 print:px-1.5 tabular-nums"><%= number_with_delimiter(totals.overnight) %></td>
+              <td class="print:px-1.5"></td>
+            </tr>
+          </tfoot>
         <% end %>
-      </div>
+      </table>
     </div>
-  </div>
+  </section>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
-    <div>
-      <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Weekly pacing &mdash; all liaisons</h2>
-      <% chart_data = weekly_pacing_chart_data(@report.weekly_pacing_series) %>
-      <div class="bg-white border border-slate-200 rounded-lg p-3" style="height: 200px;">
-        <canvas data-controller="bar-chart"
-                data-bar-chart-labels-value="<%= chart_data[:labels].to_json %>"
-                data-bar-chart-values-value="<%= chart_data[:values].to_json %>"
-                data-bar-chart-colors-value="<%= chart_data[:colors].to_json %>"></canvas>
-      </div>
+  <%# Day-to-day operations - current state, not the reporting period, so it stays off the printed report. %>
+  <% setting = AssignmentSetting.for(Current.account) %>
+  <section id="operations" class="border-t border-slate-200 pt-8 scroll-mt-4 print:hidden">
+    <h2 class="text-[13px] font-semibold text-slate-900">This week &amp; what's next</h2>
+    <p class="text-[13px] text-slate-500 mt-1 mb-4">
+      <%= setting.work_weeks_per_year %>-week calendar |
+      <%= setting.weekly_target %> events per liaison per week |
+      <%= setting.work_weeks_per_year * setting.weekly_target %> events per liaison annually
+    </p>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <%= stat_tile "Open requests", number_with_delimiter(@report.open_requests_count) %>
+      <%= stat_tile "Assigned this week", "#{@report.assigned_this_week_count} / #{@report.total_this_week_count}" %>
+      <%= stat_tile "Avg drive / event, #{@report.range_label}", "#{@report.average_drive_minutes}m" %>
+      <%= stat_tile "Flagged", @report.burnout_watch.size %>
     </div>
 
-    <div>
-      <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Events by region</h2>
-      <% region_data = @report.events_by_region %>
-      <div class="bg-white border border-slate-200 rounded-lg p-3" style="height: 200px;">
-        <canvas data-controller="bar-chart"
-                data-bar-chart-labels-value="<%= region_data.map { |region, _| region }.to_json %>"
-                data-bar-chart-values-value="<%= region_data.map { |_, count| count }.to_json %>"></canvas>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div class="lg:col-span-2">
+        <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Weekly pacing &mdash; all liaisons</h2>
+        <% chart_data = weekly_pacing_chart_data(@report.weekly_pacing_series) %>
+        <div class="bg-white border border-slate-200 rounded-lg p-3" style="height: 200px;">
+          <canvas data-controller="bar-chart"
+                  data-bar-chart-labels-value="<%= chart_data[:labels].to_json %>"
+                  data-bar-chart-values-value="<%= chart_data[:values].to_json %>"
+                  data-bar-chart-colors-value="<%= chart_data[:colors].to_json %>"
+                  role="img" aria-label="Events per week: <%= chart_data[:labels].zip(chart_data[:values]).map { _1.join(" ") }.join(", ") %>"></canvas>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <div>
-    <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Next 30 days</h2>
-    <div class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
-      <% @report.upcoming_events.each do |event| %>
-        <%= link_to event_path(event), class: "flex items-center justify-between px-4 py-2.5 hover:bg-slate-50" do %>
-          <div>
-            <p class="text-[13px] font-medium text-slate-900"><%= event.title %></p>
-            <p class="text-[11px] text-slate-500"><%= event.city %> | <%= event.starts_at.strftime("%a, %b %-d") %></p>
-          </div>
-          <% if event.liaisons.any? %>
-            <% style = marker_style(event) %>
-            <span class="w-2.5 h-2.5 rounded-full flex-none" style="background: <%= style.fill %>; border: 1.5px solid <%= style.border %>;"></span>
+      <div>
+        <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Burnout watch</h2>
+        <div class="border border-slate-200 rounded-lg bg-white p-3 space-y-3">
+          <% if @report.burnout_watch.any? %>
+            <% @report.burnout_watch.each do |result| %>
+              <div class="flex items-start gap-2">
+                <span class="w-2 h-2 rounded-full flex-none mt-1.5" style="background: <%= result.liaison.color %>"></span>
+                <div>
+                  <p class="text-[13px] font-medium text-slate-900"><%= result.liaison.name %></p>
+                  <p class="text-[12px] text-slate-500"><%= result.reasons.join(". ") %>.</p>
+                </div>
+              </div>
+            <% end %>
           <% else %>
-            <span class="text-[11px] text-slate-400">Unassigned</span>
+            <p class="text-[13px] text-slate-400">Nobody's flagged right now.</p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="text-[13px] font-semibold text-slate-900 mb-3">Next 30 days</h2>
+      <% upcoming = @report.upcoming_events.to_a %>
+      <div class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+        <% upcoming.each do |event| %>
+          <%= link_to event_path(event), class: "flex items-center justify-between px-4 py-2.5 hover:bg-slate-50" do %>
+            <div>
+              <p class="text-[13px] font-medium text-slate-900"><%= event.title %></p>
+              <p class="text-[11px] text-slate-500"><%= event.city %> | <%= event.starts_at.strftime("%a, %b %-d") %></p>
+            </div>
+            <% if event.lead_assignment %>
+              <% style = marker_style(event) %>
+              <span title="<%= event.lead_assignment.host_name %>" class="w-2.5 h-2.5 rounded-full flex-none" style="background: <%= style.fill %>; border: 1.5px solid <%= style.border %>;"></span>
+            <% else %>
+              <span class="text-[11px] text-slate-400">Unassigned</span>
+            <% end %>
           <% end %>
         <% end %>
-      <% end %>
-      <% if @report.upcoming_events.none? %>
-        <p class="px-4 py-3 text-[13px] text-slate-400">Nothing in the next 30 days.</p>
-      <% end %>
+        <% if upcoming.none? %>
+          <p class="px-4 py-3 text-[13px] text-slate-400">Nothing in the next 30 days.</p>
+        <% end %>
+      </div>
     </div>
-  </div>
+  </section>
 </div>

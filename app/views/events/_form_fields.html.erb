@@ -13,7 +13,7 @@
             { include_blank: "Select a type" }, class: form_field_class %>
     </div>
     <div>
-      <%= f.label :estimated_attendees, "Expected attendees", class: form_label_class %>
+      <%= f.label :estimated_attendees, "Attendance", class: form_label_class %>
       <%= f.number_field :estimated_attendees, class: form_field_class, min: 0 %>
     </div>
   </div>
@@ -24,13 +24,14 @@
   </div>
 </section>
 
-<section class="space-y-4">
+<section class="space-y-4" data-controller="travel-date">
   <h2 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Schedule</h2>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
       <%= f.label :starts_at, "Starts", class: form_label_class %>
-      <%= f.datetime_field :starts_at, class: form_field_class %>
+      <%= f.datetime_field :starts_at, class: form_field_class,
+            data: { travel_date_target: "startsAt", action: "change->travel-date#startsAtChanged" } %>
     </div>
     <div>
       <%= f.label :ends_at, "Ends", class: form_label_class %>
@@ -50,9 +51,21 @@
   </div>
 
   <label class="flex items-center gap-2 text-[13px] text-slate-700">
-    <%= f.check_box :overnight_approved, class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30" %>
+    <%= f.check_box :overnight_approved, class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30",
+          data: { travel_date_target: "toggle", action: "travel-date#toggle" } %>
     Overnight stay approved
   </label>
+
+  <%# Only shown (and only submitted) while overnight is checked - see travel_date_controller.js. %>
+  <% overnight = f.object.overnight_approved? %>
+  <div data-travel-date-target="field" class="<%= "hidden" unless overnight %> sm:w-1/2 sm:pr-2">
+    <%= f.label :travel_date, "Travel date", class: form_label_class %>
+    <%= f.date_field :travel_date, disabled: !overnight, class: form_field_class,
+          data: { travel_date_target: "input", action: "input->travel-date#edited" } %>
+    <p class="mt-1.5 text-[12px] text-slate-500">
+      Defaults to the day before. Adds a "travel to" entry on the calendar and in Google Calendar.
+    </p>
+  </div>
 </section>
 
 <section class="space-y-4">
@@ -67,6 +80,15 @@
   <div>
     <%= f.label :venue_name, class: form_label_class %>
     <%= f.text_field :venue_name, class: form_field_class %>
+  </div>
+
+  <div>
+    <%= f.label :previous_event_id, "Driving from", class: form_label_class %>
+    <%= f.select :previous_event_id, drive_origin_options(f.object),
+          { include_blank: "Headquarters" }, class: form_field_class %>
+    <p class="text-[12px] text-slate-400 mt-1">
+      Pick an earlier event the same day to drive on from there. That event then continues here instead of driving back to HQ.
+    </p>
   </div>
 </section>
 
@@ -96,5 +118,29 @@
       <%= f.label :requester_phone, "Contact phone", class: form_label_class %>
       <%= f.telephone_field :requester_phone, class: form_field_class %>
     </div>
+  </div>
+</section>
+
+<section class="space-y-4">
+  <h2 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Notes</h2>
+
+  <div>
+    <%= f.label :general_notes, "Notes", class: "sr-only" %>
+    <%= f.text_area :general_notes, rows: 4, class: form_field_class,
+          placeholder: "Parking, load-in, contacts on site, anything the host should know..." %>
+  </div>
+</section>
+
+<section class="space-y-4">
+  <h2 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Photos</h2>
+
+  <div>
+    <%= f.label :photos, "Add photos", class: form_label_class %>
+    <%= f.file_field :photos, multiple: true, accept: Event::PHOTO_CONTENT_TYPES.join(","),
+          data: { direct_upload_url: rails_direct_uploads_url },
+          class: "block w-full text-[13px] text-slate-500 file:mr-3 file:rounded-md file:border file:border-slate-200 file:bg-white file:px-2.5 file:py-1.5 file:text-[12px] file:font-medium file:text-brand-700 hover:file:text-brand-800 file:cursor-pointer" %>
+    <p class="mt-1.5 text-[12px] text-slate-500">
+      <% if f.object.persisted? %>Added to the event's existing photos. <% end %>JPEG, PNG, WebP, HEIC or GIF, up to <%= number_to_human_size(Event::MAX_PHOTO_SIZE) %> each.
+    </p>
   </div>
 </section>

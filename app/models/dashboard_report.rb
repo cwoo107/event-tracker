@@ -40,12 +40,16 @@ class DashboardReport
     @account.events.in_week_of(@reference_date).count
   end
 
+  # Average driving per event across every leg it involves (inbound plus
+  # return to HQ when the trip ends there), over events with at least one
+  # leg calculated.
   def average_drive_minutes
     seconds = @account.events.counted_toward_load.where(starts_at: since..@reference_date)
-                      .where.not(drive_time_seconds: nil).pluck(:drive_time_seconds)
-    return 0 if seconds.empty?
+                      .where("events.drive_time_seconds IS NOT NULL OR events.return_drive_time_seconds IS NOT NULL")
+                      .average("COALESCE(events.drive_time_seconds, 0) + COALESCE(events.return_drive_time_seconds, 0)")
+    return 0 if seconds.nil?
 
-    (seconds.sum / seconds.size / 60.0).round
+    (seconds / 60.0).round
   end
 
   def weekend_event_count
@@ -112,7 +116,7 @@ class DashboardReport
   end
 
   def upcoming_events(limit: 8)
-    @account.events.upcoming.in_next_days(30).includes(:liaisons).order(:starts_at).limit(limit)
+    @account.events.upcoming.in_next_days(30).includes(:liaisons, active_assignments: [ :user, :liaison ]).order(:starts_at).limit(limit)
   end
 
   def burnout_watch

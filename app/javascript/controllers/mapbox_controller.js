@@ -23,6 +23,7 @@ import { Controller } from "@hotwired/stimulus"
 // are how every office-dependent feature below knows to skip itself.
 const FALLBACK_CENTER = [-98.5795, 39.8283]
 const FALLBACK_ZOOM = 3.5
+const SELECTED_ZOOM = 9
 
 export default class extends Controller {
   static targets = ["canvas"]
@@ -38,15 +39,19 @@ export default class extends Controller {
   connect() {
     mapboxgl.accessToken = this.accessTokenValue
     const hasOffice = this.hasOfficeLngValue && this.hasOfficeLatValue
+    // Opening the map on a specific event (GET /events/:id, or
+    // /map?event_id=) centers on that event rather than the office.
+    const selected = this.currentEvents().find((ev) => String(ev.id) === this.selectedIdValue && ev.lng != null)
 
     this.map = new mapboxgl.Map({
       container: this.canvasTarget,
       style: "mapbox://styles/mapbox/light-v11",
-      center: hasOffice ? [this.officeLngValue, this.officeLatValue] : FALLBACK_CENTER,
-      zoom: hasOffice ? 6.3 : FALLBACK_ZOOM
+      center: selected ? [selected.lng, selected.lat] : hasOffice ? [this.officeLngValue, this.officeLatValue] : FALLBACK_CENTER,
+      zoom: selected ? SELECTED_ZOOM : hasOffice ? 6.3 : FALLBACK_ZOOM
     })
 
     this.completedMarkerElements = []
+    this.eventMarkers = []
     this.showCompleted = true
 
     this.map.on("load", () => {
@@ -55,6 +60,7 @@ export default class extends Controller {
         this.addRadiusRings()
       }
       this.addEventMarkers()
+      this.markersReady = true
       this.addRouteLayer()
       this.applyRoute(this.selectedRouteValue)
     })
@@ -68,6 +74,14 @@ export default class extends Controller {
     // with whichever event is selected after that first connect().
     this.frameLoadListener = this.handleDetailFrameLoad.bind(this)
     document.addEventListener("turbo:frame-load", this.frameLoadListener)
+
+    // Markers come from the [data-map-events] holder inside the sidebar's
+    // "sidebar_lists" frame (see _sidebar.html.erb), so they follow the
+    // sidebar filters: redrawn when that frame reloads (a filter change)
+    // and after full Turbo visits, which keep this permanent element -
+    // and its stale events value - but render a fresh sidebar.
+    this.pageLoadListener = () => this.syncEventMarkers()
+    document.addEventListener("turbo:load", this.pageLoadListener)
 
     // Mapbox sizes its internal canvas to the container's dimensions at
     // construction time and never rechecks on its own. If layout hasn't
@@ -83,10 +97,12 @@ export default class extends Controller {
   disconnect() {
     this.resizeObserver?.disconnect()
     document.removeEventListener("turbo:frame-load", this.frameLoadListener)
+    document.removeEventListener("turbo:load", this.pageLoadListener)
     this.map?.remove()
   }
 
   handleDetailFrameLoad(event) {
+    if (event.target.id === "sidebar_lists") return this.syncEventMarkers()
     if (event.target.id !== "event_detail") return
 
     // Turbo Frame navigation only swaps a frame's inner content, never the
@@ -104,20 +120,31 @@ export default class extends Controller {
       type: "line",
       source: "drive-route",
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#1f4d2b", "line-width": 3, "line-opacity": 0.75 }
+      // The selected event's own legs are drawn strong; the rest of a
+      // chained trip (earlier/later stops) is drawn fainter.
+      paint: {
+        "line-color": "#1f4d2b",
+        "line-width": ["case", ["==", ["get", "current"], true], 3, 2],
+        "line-opacity": ["case", ["==", ["get", "current"], true], 0.8, 0.35]
+      }
     })
   }
 
-  // geometryJson is a GeoJSON LineString geometry, JSON-encoded server-side
-  // from Event#drive_route_geometry - or "null" (or blank) when the
-  // selected event has none yet, which clears the line.
-  applyRoute(geometryJson) {
+  // routeJson is the selected event's whole trip as a GeoJSON
+  // FeatureCollection (Trip#route_geojson: every inbound leg plus the
+  // return to HQ, each feature flagged current/leg), JSON-encoded
+  // server-side - or "null" (or blank) when there's no selection, which
+  // clears the line. A bare LineString geometry is still accepted.
+  applyRoute(routeJson) {
     const source = this.map.getSource("drive-route")
     if (!source) return
 
-    const geometry = geometryJson ? JSON.parse(geometryJson) : null
+    const empty = { type: "FeatureCollection", features: [] }
+    const data = routeJson ? JSON.parse(routeJson) : null
+    if (!data) return source.setData(empty)
+
     source.setData(
-      geometry ? { type: "Feature", geometry, properties: {} } : { type: "FeatureCollection", features: [] }
+      data.type === "FeatureCollection" ? data : { type: "Feature", geometry: data, properties: { current: true } }
     )
   }
 
@@ -143,8 +170,26 @@ export default class extends Controller {
       .addTo(this.map)
   }
 
+  currentEvents() {
+    const holder = document.querySelector("[data-map-events]")
+    return holder ? JSON.parse(holder.dataset.mapEvents) : this.eventsValue
+  }
+
+  syncEventMarkers() {
+    if (this.markersReady) this.addEventMarkers()
+  }
+
+  // Clears and redraws every event marker, keeping whichever one is
+  // currently highlighted (selection_controller.js toggles .is-active
+  // client-side, so the DOM knows better than selectedIdValue) and the
+  // completed toggle's state.
   addEventMarkers() {
-    this.eventsValue.forEach((ev) => {
+    const activeId = this.canvasTarget.querySelector(".map-marker.is-active")?.dataset.eventId || this.selectedIdValue
+    this.eventMarkers.forEach((marker) => marker.remove())
+    this.eventMarkers = []
+    this.completedMarkerElements = []
+
+    this.currentEvents().forEach((ev) => {
       if (ev.lng == null || ev.lat == null) return
 
       const link = document.createElement("a")
@@ -152,7 +197,7 @@ export default class extends Controller {
       link.dataset.turboFrame = "event_detail"
       link.dataset.eventId = ev.id
       link.dataset.action = "click->selection#select"
-      link.className = "map-marker" + (String(ev.id) === this.selectedIdValue ? " is-active" : "")
+      link.className = "map-marker" + (String(ev.id) === activeId ? " is-active" : "")
 
       const dot = document.createElement("div")
       dot.className = "dot"
@@ -160,11 +205,16 @@ export default class extends Controller {
       dot.style.border = `2px solid ${ev.border}`
       link.appendChild(dot)
 
-      new mapboxgl.Marker({ element: link, anchor: "bottom" })
-        .setLngLat([ev.lng, ev.lat])
-        .addTo(this.map)
+      this.eventMarkers.push(
+        new mapboxgl.Marker({ element: link, anchor: "bottom" })
+          .setLngLat([ev.lng, ev.lat])
+          .addTo(this.map)
+      )
 
-      if (ev.completed) this.completedMarkerElements.push(link)
+      if (ev.completed) {
+        this.completedMarkerElements.push(link)
+        if (!this.showCompleted) link.style.display = "none"
+      }
     })
   }
 

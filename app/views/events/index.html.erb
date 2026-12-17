@@ -1,0 +1,55 @@
+<% content_for :title, "Events | USAN Event Liaison Tracker" %>
+<%= native_navbar_tag("Events") %>
+
+<div class="px-4 sm:px-6 py-6 sm:py-8">
+  <%#
+    The filter form sits outside the "events_table" frame it updates, so
+    typing in the search box isn't interrupted by the table re-rendering;
+    the pills are styled off :checked for the same reason.
+  %>
+  <%= form_with url: events_path, method: :get,
+        data: { turbo_frame: "events_table", turbo_action: "advance", controller: "auto-submit" } do |f| %>
+    <%# first submit button = what Enter in the search box presses; keeps it from triggering the view toggle %>
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Apply filters</button>
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-xl font-semibold text-slate-900">Events</h1>
+        <p class="text-[13px] text-slate-500 mt-1">Every event request, on the map or as a list.</p>
+      </div>
+      <%= render "events/view_toggle", current: :table %>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-lg p-4 mb-6 space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start gap-3">
+        <%= render "events/filter_fields", f: f, filter: @filter %>
+      </div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6">
+        <fieldset class="flex flex-wrap gap-1.5">
+          <legend class="sr-only">Status</legend>
+          <% event_status_filter_options.each do |value, label| %>
+            <label class="<%= event_filter_pill_class %>">
+              <%= f.radio_button :status, value, checked: @filter.status == value, class: "sr-only", data: { action: "change->auto-submit#submit" } %>
+              <%= label %>
+            </label>
+          <% end %>
+        </fieldset>
+
+        <fieldset class="flex flex-wrap gap-1.5">
+          <legend class="sr-only">Dates</legend>
+          <% event_timeframe_filter_options.each do |value, label| %>
+            <label class="<%= event_filter_segment_class %>">
+              <%= f.radio_button :when, value, checked: @filter.timeframe == value, class: "sr-only", data: { action: "change->auto-submit#submit" } %>
+              <%= label %>
+            </label>
+          <% end %>
+        </fieldset>
+      </div>
+    </div>
+  <% end %>
+
+  <%= turbo_frame_tag "events_table" do %>
+    <%= render "events/table", filter: @filter, events: @events %>
+  <% end %>
+</div>

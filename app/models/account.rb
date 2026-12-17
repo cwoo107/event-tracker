@@ -19,6 +19,8 @@ class Account < ApplicationRecord
   has_many :risk_thresholds, dependent: :destroy
   has_many :scoring_weights, dependent: :destroy
   has_one :assignment_setting, dependent: :destroy
+  has_one :google_calendar_connection, dependent: :destroy
+  has_many :external_calendar_events, dependent: :destroy
 
   validates :name, presence: true
 

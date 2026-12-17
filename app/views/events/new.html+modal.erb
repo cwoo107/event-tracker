@@ -1,0 +1,13 @@
+<%= turbo_frame_tag "modal" do %>
+  <% if @external_calendar_event %>
+    <%= render "shared/modal_header", title: "Convert to event",
+          subtitle: "From #{ExternalCalendarEvent::SOURCE_LABEL}. Saving links it to the Google event, so it isn't duplicated.",
+          back: external_calendar_event_path(@external_calendar_event) %>
+  <% else %>
+    <%= render "shared/modal_header", title: "New event",
+          subtitle: (@event.starts_at&.strftime("%A, %B %-d") || "Staff-entered request") %>
+  <% end %>
+  <div class="p-5">
+    <%= render "events/new_form", event: @event, modal: true %>
+  </div>
+<% end %>

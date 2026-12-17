@@ -1,5 +1,23 @@
 class EventsController < ApplicationController
+  # new/create/show/edit/update also run inside the calendar's pop-up
+  # (turbo frame "modal"): the :modal variant templates render there, and
+  # a successful save refreshes the calendar instead of redirecting.
+  include ModalFrame
+
+  # A calendar day click (?date=) prefills this window on that day.
+  CALENDAR_DAY_START_HOUR = 10
+  CALENDAR_DAY_END_HOUR = 12
+
   before_action :set_event, only: %i[show edit update candidates auto_assign assign_candidate unassign complete]
+
+  # GET /events - the same events as the map, as a sortable, paginated
+  # table. Shares the map's search/type/liaison filters (EventFilter) so
+  # the Map | Table toggle carries them across, plus table-only status and
+  # timeframe filters. Defaults to upcoming events so the list stays short.
+  def index
+    @filter = EventFilter.new(account: Current.account, params: params, default_timeframe: "upcoming")
+    @events = @filter.paginated_events
+  end
 
   # GET / and GET /map - the main screen: sidebar + map + (optionally) a
   # selected event's detail panel, filtered by the sidebar's search/type form.
@@ -14,29 +32,31 @@ class EventsController < ApplicationController
   # or map marker click (data-turbo-frame="event_detail") only swaps the
   # detail panel, since that's the only part inside that frame.
   def show
+    return if modal_frame_request? # show.html+modal.erb
+
     @selected_event = @event
     load_sidebar_events
     render :map
   end
 
   def new
-    @event = Current.account.events.new(prep_minutes: 30, teardown_minutes: 30, state: "CA")
+    @event = Current.account.events.new(prep_minutes: 30, teardown_minutes: 30, state: "CA", **calendar_day_schedule)
+    @event.assign_attributes(external_calendar_event.to_event_attributes) if external_calendar_event
   end
 
   def create
     @event = Current.account.events.new(event_params)
     apply_requester_defaults!
 
-    if @event.save
-      RefreshDriveTimeJob.perform_later(@event.id)
+    if save_event_adopting(external_calendar_event)
+      @event.refresh_drive_times_later
 
-      if params[:assign_to_me] == "1" && Current.liaison
-        assignment = @event.assign_to!(Current.liaison, by: Current.user, assignment_method: :manual)
-        LiaisonMailer.event_assigned(assignment).deliver_later
-        redirect_to event_path(@event), notice: "Event created and assigned to you."
-      else
-        redirect_to event_path(@event), notice: "Event created."
-      end
+      assignments = assign_requested_hosts!
+      assignments.each { |assignment| LiaisonMailer.event_assigned(assignment).deliver_later }
+      return close_modal_and_refresh if modal_frame_request?
+
+      assigned_to_me = assignments.any? { |assignment| assignment.user_id == Current.user.id }
+      redirect_to event_path(@event), notice: assigned_to_me ? "Event created and assigned to you." : "Event created."
     else
       render :new, status: :unprocessable_entity
     end
@@ -46,6 +66,8 @@ class EventsController < ApplicationController
   # as #candidates, so editing feels like a mode of the detail panel
   # rather than a separate page.
   def edit
+    return if modal_frame_request? # edit.html+modal.erb
+
     @selected_event = @event
     @editing_event = true
     load_sidebar_events
@@ -57,13 +79,20 @@ class EventsController < ApplicationController
   # date, or location show up in the sidebar rows and map markers too, not
   # just this card.
   def update
-    @event.assign_attributes(event_params)
+    # Photos chosen on the edit form are added to the existing ones, not a
+    # replacement set (plain has_many_attached assignment replaces).
+    @event.assign_attributes(event_params.except(:photos))
+    @event.add_photos(event_params[:photos])
     apply_requester_defaults!
 
     if @event.save
-      RefreshDriveTimeJob.perform_later(@event.id) if @event.saved_change_to_location?
+      @event.refresh_drive_times_later if @event.saved_change_to_drive_inputs?
       sync_material_items!
+      return close_modal_and_refresh if modal_frame_request?
+
       redirect_to event_path(@event), notice: "Event updated."
+    elsif modal_frame_request?
+      render :edit, status: :unprocessable_content
     else
       @selected_event = @event
       @editing_event = true
@@ -76,7 +105,7 @@ class EventsController < ApplicationController
   # breakdown per criterion (Scoring::Ranking), rendered into the same
   # "event_detail" frame the normal card lives in. Reached from "View
   # ranked suggestions" (unassigned), "Reassign" (assigned, mode=reassign,
-  # the default), or "Assign additional liaison" (assigned, mode=add) -
+  # the default), or "Add liaison" (assigned, mode=add) -
   # excludes whoever's currently assigned from the pool either way, since
   # neither reassigning to nor adding the incumbent makes sense.
   def candidates
@@ -97,7 +126,12 @@ class EventsController < ApplicationController
   # the view) so the whole page - sidebar counts, map marker color, detail
   # panel - reflects the new assignment consistently, not just the frame.
   def auto_assign
-    candidate = Scoring::Ranking.new(@event).best
+    # Liaisons only (the ranking pool is account.liaisons.active), minus
+    # any already on the event. With a non-liaison primary in place the
+    # pick joins as secondary (assign_to!'s default) rather than taking
+    # over the lead someone deliberately chose.
+    pool = Current.account.liaisons.active.where.not(id: @event.active_assignments.filter_map(&:liaison_id))
+    candidate = Scoring::Ranking.new(@event, pool: pool).best
 
     if candidate
       assignment = @event.assign_to!(candidate.liaison, by: Current.user, assignment_method: :auto,
@@ -117,10 +151,15 @@ class EventsController < ApplicationController
   # replaces them, matching the "Reassign" link's behavior.
   def assign_candidate
     liaison = Current.account.liaisons.find(params[:liaison_id])
+    adding = params[:mode] == "add" || @event.active_assignments.empty?
+    if adding && @event.hosted_by?(liaison)
+      return redirect_to event_path(@event), alert: "#{liaison.name} is already hosting this event."
+    end
+
     candidate = Scoring::Ranking.new(@event, pool: Current.account.liaisons.where(id: liaison.id)).candidates.first
 
     assignment =
-      if params[:mode] == "add" || @event.liaisons.empty?
+      if adding
         @event.assign_to!(liaison, by: Current.user, assignment_method: :manual,
                                     score: candidate&.score, score_breakdown: candidate&.breakdown || {})
       else
@@ -144,8 +183,51 @@ class EventsController < ApplicationController
 
   private
 
+  # ?external_calendar_event_id= on new/create: converting a Google
+  # Calendar event into an app event. new prefills the form from it;
+  # create links the saved event to the same Google event (see
+  # Event#adopt_external_calendar_event!) so Google doesn't get a duplicate.
+  def external_calendar_event
+    return if params[:external_calendar_event_id].blank?
+
+    @external_calendar_event ||= Current.account.external_calendar_events.find(params[:external_calendar_event_id])
+  end
+
+  # { starts_at:, ends_at: } on the ?date= day (from clicking a day on the
+  # calendar), or {} when there's no valid date. Times are wall-clock,
+  # like every other event time in the app.
+  def calendar_day_schedule
+    date = Date.iso8601(params[:date].to_s)
+    day = date.in_time_zone
+    { starts_at: day.change(hour: CALENDAR_DAY_START_HOUR), ends_at: day.change(hour: CALENDAR_DAY_END_HOUR) }
+  rescue Date::Error
+    {}
+  end
+
+  # One transaction, so the single Google push queued on commit already
+  # carries the adopted Google event id - no window for a duplicate insert.
+  def save_event_adopting(external)
+    Event.transaction do
+      raise ActiveRecord::Rollback unless @event.save
+
+      @event.adopt_external_calendar_event!(external) if external
+      true
+    end
+  end
+
   def set_event
     @event = Current.account.events.includes(detail_includes).find(params[:id])
+  end
+
+  # Optional hosts picked on the new-event form: primary/secondary selects
+  # (any account member - looked up within the account, since Assignment
+  # doesn't check membership) and a liaison's "Assign this event to me".
+  # Anyone picked twice is only added once (add_host! returns nil).
+  def assign_requested_hosts!
+    requested = { primary: params[:primary_host_id], secondary: params[:secondary_host_id] }
+                .filter_map { |role, user_id| [ Current.account.users.find_by(id: user_id), role ] if user_id.present? }
+    requested << [ Current.liaison, nil ] if params[:assign_to_me] == "1" && Current.liaison
+    requested.filter_map { |assignee, role| assignee && @event.add_host!(assignee, by: Current.user, role: role) }
   end
 
   # Requester info is optional on the form - a coordinator entering an event
@@ -164,7 +246,8 @@ class EventsController < ApplicationController
       :starts_at, :ends_at, :prep_minutes, :teardown_minutes,
       :address, :venue_name, :city, :county, :state, :zip, :latitude, :longitude,
       :requester_organization, :requester_name, :requester_email, :requester_phone,
-      :overnight_approved
+      :overnight_approved, :general_notes, :travel_date, :previous_event_id,
+      photos: []
     )
   end
 
@@ -192,12 +275,12 @@ class EventsController < ApplicationController
     end
   end
 
+  # The map only honors the filters its sidebar form shows (search, type,
+  # liaison) - status and timeframe are table-only, so carrying them over
+  # from the table via the view toggle can't silently hide map pins.
   def load_sidebar_events
-    scope = Current.account.events.includes(:liaisons)
-    scope = scope.where(event_type_id: params[:type]) if params[:type].present? && params[:type] != "all"
-    if params[:q].present?
-      scope = scope.where("title ILIKE :q OR city ILIKE :q OR county ILIKE :q", q: "%#{params[:q]}%")
-    end
+    @filter = EventFilter.new(account: Current.account, params: params.slice(*EventFilter::SHARED_KEYS))
+    scope = @filter.events
 
     @unassigned_events = scope.unassigned.order(:starts_at)
     @assigned_events = scope.assigned.order(:starts_at)
@@ -206,6 +289,7 @@ class EventsController < ApplicationController
   end
 
   def detail_includes
-    [:liaisons, { event_material_items: :material_item }, { notes: :author }, { activities: :actor }]
+    [ :liaisons, { active_assignments: [ :user, :liaison ] }, { event_material_items: :material_item },
+     { notes: :author }, { activities: :actor }, { photos_attachments: :blob } ]
   end
 end

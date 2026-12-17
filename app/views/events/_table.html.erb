@@ -1,0 +1,92 @@
+<p class="text-[13px] text-slate-500 mb-3">
+  <% if filter.total_count.zero? %>
+    No events
+  <% else %>
+    <%= filter.first_position %>&ndash;<%= filter.last_position %> of <%= pluralize(number_with_delimiter(filter.total_count), "event") %>
+  <% end %>
+  <%= { "upcoming" => "| upcoming", "past" => "| past" }[filter.timeframe] %>
+</p>
+
+<div class="border border-slate-200 rounded-lg overflow-hidden overflow-x-auto bg-white">
+  <table class="w-full text-[13px]">
+    <thead>
+      <tr class="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
+        <th class="px-3 py-2 whitespace-nowrap" aria-sort="<%= filter.direction == "asc" ? "ascending" : "descending" %>"><%= event_date_sort_link(filter) %></th>
+        <th class="px-3 py-2">Event</th>
+        <th class="px-3 py-2">Type</th>
+        <th class="px-3 py-2">Location</th>
+        <th class="px-3 py-2">Hosts</th>
+        <th class="px-3 py-2">Status</th>
+        <th class="px-3 py-2 text-right">Attendance</th>
+        <th class="px-3 py-2 text-right whitespace-nowrap">Drive</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      <% events.each do |event| %>
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <%= event.starts_at.strftime("%a, %b %-d") %>
+            <p class="text-[11px] text-slate-500">
+              <%= event.starts_at.year unless event.starts_at.year == Date.current.year %>
+              <%= event.starts_at.strftime("%H:%M") %>&ndash;<%= event.ends_at.strftime("%H:%M") %>
+            </p>
+          </td>
+          <td class="px-3 py-2.5 min-w-[200px]">
+            <%= link_to event.title, event_path(event), data: { turbo_frame: "_top" },
+                  class: "font-medium text-slate-900 hover:text-brand-700" %>
+            <p class="text-[11px] text-slate-500"><%= event.reference_code %></p>
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded"><%= event.event_type.name %></span>
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <%= event.city.presence || "&mdash;".html_safe %>
+            <% if event.county.present? %><p class="text-[11px] text-slate-500"><%= event.county %> County</p><% end %>
+          </td>
+          <td class="px-3 py-2.5">
+            <% assignments = event.host_assignments %>
+            <% if assignments.any? %>
+              <div class="space-y-0.5">
+                <% assignments.each do |assignment| %>
+                  <div class="flex items-center gap-1.5 whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full flex-none" style="background: <%= assignment.host_color %>"></span>
+                    <span class="text-slate-700"><%= assignment.host_name %></span>
+                  </div>
+                <% end %>
+              </div>
+            <% else %>
+              <span class="text-slate-400">Unassigned</span>
+            <% end %>
+          </td>
+          <td class="px-3 py-2.5"><%= event_status_badge(event) %></td>
+          <td class="px-3 py-2.5 text-right tabular-nums">
+            <%= event.estimated_attendees ? number_with_delimiter(event.estimated_attendees) : "&mdash;".html_safe %>
+          </td>
+          <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap text-slate-500">
+            <%= round_trip_drive_summary(event) || "&mdash;".html_safe %>
+          </td>
+        </tr>
+      <% end %>
+      <% if events.none? %>
+        <tr>
+          <td colspan="8" class="px-3 py-6 text-center text-slate-400">
+            <%= filter.filtered? || filter.timeframe != "all" ? "No events match these filters." : "No events yet." %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+
+<% if filter.previous_page || filter.next_page %>
+  <nav class="flex items-center justify-end gap-2 mt-3" aria-label="Pagination">
+    <% if filter.previous_page %>
+      <%= link_to "Previous", events_path(filter.to_params.merge(page: filter.previous_page)),
+            data: { turbo_action: "advance" }, class: btn_class(:secondary) %>
+    <% end %>
+    <% if filter.next_page %>
+      <%= link_to "Next", events_path(filter.to_params.merge(page: filter.next_page)),
+            data: { turbo_action: "advance" }, class: btn_class(:secondary) %>
+    <% end %>
+  </nav>
+<% end %>

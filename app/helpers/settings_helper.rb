@@ -1,6 +1,6 @@
 module SettingsHelper
   CRITERION_DESCRIPTIONS = {
-    "drive_time" => "Minutes each way, traffic-adjusted for the departure hour",
+    "drive_time" => "Drive hours this year, HQ and back, vs. the team average",
     "weekly_load_balance" => "Distance from the weekly pacing guideline",
     "weekend_weighting" => "A weekend event counts extra toward the weekly load",
     "hours_of_day" => "Penalty for calls starting very early or ending late",

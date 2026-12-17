@@ -1,0 +1,30 @@
+<% trip = event.trip %>
+<% if event.drive_time_minutes %>
+  <tr>
+    <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Drive from <%= event.drive_origin_name %></td>
+    <td style="padding: 6px 0; color: #1e293b; font-weight: 600;">
+      <%= event.drive_time_minutes %>m | <%= event.drive_distance_miles %>mi
+    </td>
+  </tr>
+<% end %>
+<% if (next_event = event.continuing_event) %>
+  <tr>
+    <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Then on to</td>
+    <td style="padding: 6px 0; color: #1e293b; font-weight: 600;"><%= next_event.title %></td>
+  </tr>
+<% elsif event.return_drive_time_minutes %>
+  <tr>
+    <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Drive back to HQ</td>
+    <td style="padding: 6px 0; color: #1e293b; font-weight: 600;">
+      <%= event.return_drive_time_minutes %>m | <%= event.return_drive_distance_miles %>mi
+    </td>
+  </tr>
+<% end %>
+<% if trip.total_drive_time_minutes %>
+  <tr>
+    <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Total driving</td>
+    <td style="padding: 6px 0; color: #1e293b; font-weight: 600;">
+      <%= trip.total_drive_time_minutes %>m | <%= trip.total_drive_distance_miles %>mi, HQ and back
+    </td>
+  </tr>
+<% end %>

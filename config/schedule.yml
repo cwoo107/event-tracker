@@ -1,0 +1,16 @@
+# Recurring jobs, loaded by sidekiq-cron when a Sidekiq server starts
+# (replaces Solid Queue's config/recurring.yml, which nothing runs under
+# Sidekiq). Cron times are UTC unless a zone is given.
+google_calendar_poll:
+  cron: "*/5 * * * *"
+  class: "GoogleCalendarPollJob"
+  queue: google_calendar
+  description: "Pull Google Calendar changes for every connected account"
+
+<% if Rails.env.production? %>
+send_event_reminders:
+  cron: "0 6 * * * America/Los_Angeles"
+  class: "SendEventRemindersJob"
+  queue: default
+  description: "Email liaisons about tomorrow's events"
+<% end %>

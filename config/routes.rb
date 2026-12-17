@@ -3,14 +3,14 @@ Rails.application.routes.draw do
   # SessionsController/PasswordsController and their views aren't part of this
   # deliverable, only the routes needed for Authentication#require_authentication
   # (new_session_path) to resolve.
-  resource :session, only: [:new, :create, :destroy]
-  resource :registration, only: [:new, :create]
-  resources :passwords, param: :token, only: [:new, :create, :edit, :update]
+  resource :session, only: [ :new, :create, :destroy ]
+  resource :registration, only: [ :new, :create ]
+  resources :passwords, param: :token, only: [ :new, :create, :edit, :update ]
 
   root "pages#home"
   get "map", to: "events#map", as: :map
 
-  resources :events, only: [:show, :new, :create, :edit, :update] do
+  resources :events, only: [ :index, :show, :new, :create, :edit, :update ] do
     member do
       get :candidates
       post :auto_assign
@@ -18,19 +18,34 @@ Rails.application.routes.draw do
       post :unassign
       post :complete
     end
+    resources :hosts, only: [ :create, :update, :destroy ], module: :events
+    resources :photos, only: [ :create, :destroy ], module: :events
   end
 
-  resource :settings, only: [:edit, :update]
+  resource :settings, only: [ :edit, :update ]
   post "settings/reset", to: "settings#reset", as: :reset_settings
 
   resources :liaisons
-  resource :account, only: [:update]
-  resources :accounts, only: [:new, :create]
-  resources :account_users, only: [:index, :create, :update, :destroy]
-  resources :event_types, only: [:create, :update, :destroy]
-  resources :material_items, only: [:create, :update, :destroy]
-  resources :account_switches, only: [:create], param: :account_id
+  resource :account, only: [ :update ]
+  resources :accounts, only: [ :new, :create ]
+  resources :account_users, only: [ :index, :create, :update, :destroy ]
+  resource :google_calendar_connection, only: [ :new, :update, :destroy ] do
+    get :calendars
+    post :sync
+  end
+  # Register this exact path as an authorized redirect URI in Google Cloud.
+  get "google_calendar/callback", to: "google_calendar_connections#callback", as: :google_calendar_callback
+  resources :event_types, only: [ :create, :update, :destroy ]
+  resources :material_items, only: [ :create, :update, :destroy ]
+  resources :account_switches, only: [ :create ], param: :account_id
   get "dashboard", to: "dashboard#index", as: :dashboard
   get "calendar", to: "calendar#index", as: :calendar
+  get "calendar/:date", to: "calendar#day", as: :calendar_day, constraints: { date: /\d{4}-\d{2}-\d{2}/ }
+  resources :external_calendar_events, only: :show
   get "requests", to: "requests#index", as: :requests
+
+  # /health is the deep end-to-end check (database, cache, jobs) for the Better
+  # Stack uptime monitor. Don't point deploy or proxy checks at it: a Redis or
+  # Sidekiq outage would block deploys and pull healthy web servers out of rotation.
+  get "health", to: "health#show"
 end

@@ -60,6 +60,17 @@ gem "activerecord-postgis-adapter"
 gem "rgeo"
 gem "csv"
 
+# Active Storage on a DigitalOcean Spaces (S3-compatible) bucket
+gem "aws-sdk-s3", require: false
+# Google Calendar sync
+gem "google-apis-calendar_v3"
+gem "googleauth"
+# Recurring jobs (Google Calendar pull sync)
+gem "sidekiq-cron"
+# PDF export of the dashboard event log
+gem "prawn"
+gem "prawn-table"
+
 group :development do
   # Intercepts outgoing mail in development and pops it open in the browser
   # instead of actually sending it - lets you click through a real delivery
@@ -78,6 +89,7 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
+  gem "shoulda-matchers"
 end
 
 gem "ruby_native", "~> 0.15.3"

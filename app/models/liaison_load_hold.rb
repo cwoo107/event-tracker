@@ -14,7 +14,7 @@ class LiaisonLoadHold < ApplicationRecord
     return false unless active_on?(Date.current)
 
     (block_weekends? && event.weekend?) ||
-      (max_drive_minutes.present? && event.drive_time_minutes.to_i > max_drive_minutes)
+      (max_drive_minutes.present? && event.longest_leg_drive_minutes.to_i > max_drive_minutes)
   end
 
   private

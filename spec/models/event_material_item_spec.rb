@@ -1,7 +1,11 @@
 require "rails_helper"
 
 RSpec.describe EventMaterialItem, type: :model do
-  it { is_expected.to validate_uniqueness_of(:material_item_id).scoped_to(:event_id) }
+  describe "uniqueness" do
+    subject { create(:event_material_item) }
+
+    it { is_expected.to validate_uniqueness_of(:material_item_id).scoped_to(:event_id) }
+  end
 
   describe "#check! and #uncheck!" do
     it "records who checked the item and when" do

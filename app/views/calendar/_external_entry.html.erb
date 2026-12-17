@@ -1,0 +1,15 @@
+<%# A Google Calendar item (CalendarMonth::ExternalEntry), in Google's blue. Opens its details pop-up, which offers "Convert to event". %>
+<% row = local_assigns.fetch(:row, false) %>
+<% external = external_entry.external_event %>
+<%= link_to external_calendar_event_path(external), data: { turbo_frame: "modal" },
+      title: "#{external_entry.title} (#{ExternalCalendarEvent::SOURCE_LABEL})",
+      class: "#{calendar_entry_class(row)} text-white",
+      style: "background: #{external.color}; border: 1.5px solid #{external.color};" do %>
+  <% if row %>
+    <span class="tabular-nums whitespace-nowrap text-[12px] opacity-80 flex-none"><%= calendar_entry_time(external_entry) %></span>
+    <span class="font-medium truncate"><%= external_entry.title %></span>
+    <span class="text-[12px] opacity-80 truncate"><%= ExternalCalendarEvent::SOURCE_LABEL %></span>
+  <% else %>
+    <%= external_entry.title %>
+  <% end %>
+<% end %>

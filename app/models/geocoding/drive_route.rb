@@ -3,8 +3,10 @@ require "json"
 
 module Geocoding
   # One-way drive distance/time/route between two points via Mapbox's
-  # Directions API, under predicted traffic for the trip that would get
-  # someone from origin to destination by a given arrival time - the same
+  # Directions API, under predicted traffic for either the trip that would
+  # get someone from origin to destination by a given arrival time
+  # (arrive_by:, an event's inbound leg) or a trip leaving at a given time
+  # (depart_at:, the leg back to headquarters after teardown) - the same
   # account/token the map and the intake form's geocoder already use. A
   # real synchronous HTTP call: acceptable at this app's scale, but if
   # usage grows enough that a slow Mapbox response becomes a real problem,
@@ -29,10 +31,15 @@ module Geocoding
     MAX_ATTEMPTS = 4
     CONVERGED_WITHIN = 60 # seconds
 
-    def initialize(origin:, destination:, arrive_by:, access_token: AppCredentials.mapbox_access_token)
+    # Give exactly one of arrive_by: or depart_at:. depart_at is a single
+    # traffic-aware request; arrive_by is solved iteratively (see #solve).
+    def initialize(origin:, destination:, arrive_by: nil, depart_at: nil, access_token: AppCredentials.mapbox_access_token)
+      raise ArgumentError, "give arrive_by: or depart_at:, not both" if arrive_by && depart_at
+
       @origin = origin
       @destination = destination
       @arrive_by = arrive_by
+      @depart_at = depart_at
       @access_token = access_token
     end
 
@@ -58,6 +65,7 @@ module Geocoding
     # The clock time this trip would need to depart the office to arrive
     # by @arrive_by, given traffic conditions at that departure time - see
     # #solve, this isn't just @arrive_by minus a single duration lookup.
+    # For a depart_at: query, simply the requested departure time.
     def depart_at
       result && result[:depart_at]
     end
@@ -71,7 +79,9 @@ module Geocoding
     end
 
     def solve
-      return nil if @access_token.blank? || @origin.nil? || @destination.nil? || @arrive_by.nil?
+      return nil if @access_token.blank? || @origin.nil? || @destination.nil?
+      return fetch(@depart_at)&.merge(depart_at: @depart_at) if @depart_at
+      return nil if @arrive_by.nil?
 
       depart_at = @arrive_by
       fetched = nil

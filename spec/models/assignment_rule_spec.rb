@@ -1,7 +1,11 @@
 require "rails_helper"
 
 RSpec.describe AssignmentRule, type: :model do
-  it { is_expected.to validate_uniqueness_of(:key) }
+  describe "uniqueness" do
+    subject { create(:assignment_rule) }
+
+    it { is_expected.to validate_uniqueness_of(:key).scoped_to(:account_id) }
+  end
 
   it "only accepts known keys" do
     rule = build(:assignment_rule, key: "made_up_rule")

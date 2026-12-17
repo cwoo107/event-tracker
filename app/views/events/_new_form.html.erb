@@ -1,0 +1,62 @@
+<%#
+  The new-event form, shared by the full page (events/new.html.erb) and
+  the pop-up (events/new.html+modal.erb). Locals:
+    event - the unsaved Event
+    modal - true inside the pop-up: Cancel closes it instead of leaving
+%>
+<% modal = local_assigns.fetch(:modal, false) %>
+<%= form_with model: event, url: events_path, class: "@container space-y-9" do |f| %>
+  <% if event.errors.any? %>
+    <div class="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-[13px] text-rose-700">
+      <p class="font-medium mb-1">Fix the following before submitting:</p>
+      <ul class="list-disc list-inside space-y-0.5">
+        <% event.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if @external_calendar_event %>
+    <%= hidden_field_tag :external_calendar_event_id, @external_calendar_event.id %>
+  <% end %>
+  <%# Sections flow into two columns when the form is wide (the full page at desktop widths), one column in the pop-up. %>
+  <div class="@5xl:columns-2 @5xl:gap-x-12 [&>section]:break-inside-avoid [&>section:not(:last-child)]:mb-9">
+  <%= render "events/form_fields", f: f %>
+
+  <section class="space-y-4">
+    <h2 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Hosts</h2>
+    <p class="text-[12px] text-slate-400 -mt-2">Optional. Pick anyone on the team, or leave blank and assign a liaison from the ranked suggestions later.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= label_tag :primary_host_id, "Primary host", class: form_label_class %>
+        <%= select_tag :primary_host_id, host_picker_options(event, selected: params[:primary_host_id]),
+              include_blank: "No host yet", class: form_field_class %>
+      </div>
+      <div>
+        <%= label_tag :secondary_host_id, "Secondary host", class: form_label_class %>
+        <%= select_tag :secondary_host_id, host_picker_options(event, selected: params[:secondary_host_id]),
+              include_blank: "None", class: form_field_class %>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <% if Current.liaison %>
+    <label class="flex items-center gap-2.5 text-[13px] text-slate-700 bg-brand-50 rounded-lg px-3.5 py-3">
+      <%= check_box_tag "assign_to_me", "1", params[:assign_to_me] == "1",
+            class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30" %>
+      Assign this event to me
+    </label>
+  <% end %>
+
+  <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+    <% if modal %>
+      <button type="button" data-action="modal#close" class="<%= btn_class(:quiet) %>">Cancel</button>
+    <% else %>
+      <%= link_to "Cancel", map_path, class: btn_class(:quiet) %>
+    <% end %>
+    <%# Primary, not lime: the nav's "New event request" is this screen's one lime CTA. %>
+    <%= f.submit "Create event", data: { turbo_submits_with: "Creating..." }, class: btn_class(:primary) %>
+  </div>
+<% end %>

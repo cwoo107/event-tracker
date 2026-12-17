@@ -6,11 +6,13 @@ class LiaisonMailer < ApplicationMailer
   def event_assigned(assignment)
     @assignment = assignment
     @event = Event.includes(event_material_items: :material_item).find(assignment.event_id)
-    @liaison = assignment.liaison
+    # The host (Assignment#user) - a liaison's user, or a coordinator/admin
+    # hosting directly with no Liaison profile.
+    @host = assignment.user
     @account = @event.account
 
     mail subject: "You're assigned: #{@event.title} (#{@event.starts_at.strftime('%a, %b %-d')})",
-         to: @liaison.email_address, from: branded_from(@account)
+         to: @host.email_address, from: branded_from(@account)
   end
 
   # Sent by SendEventRemindersJob the day before an event a liaison is
@@ -21,10 +23,12 @@ class LiaisonMailer < ApplicationMailer
   def event_reminder(assignment)
     @assignment = assignment
     @event = Event.includes(event_material_items: :material_item).find(assignment.event_id)
-    @liaison = assignment.liaison
+    # The host (Assignment#user) - a liaison's user, or a coordinator/admin
+    # hosting directly with no Liaison profile.
+    @host = assignment.user
     @account = @event.account
 
     mail subject: "Reminder: #{@event.title} is tomorrow (#{@event.starts_at.strftime('%a, %b %-d')})",
-         to: @liaison.email_address, from: branded_from(@account)
+         to: @host.email_address, from: branded_from(@account)
   end
 end

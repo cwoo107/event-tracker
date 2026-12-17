@@ -1,7 +1,11 @@
 require "rails_helper"
 
 RSpec.describe ScoringWeight, type: :model do
-  it { is_expected.to validate_uniqueness_of(:criterion) }
+  describe "uniqueness" do
+    subject { create(:scoring_weight) }
+
+    it { is_expected.to validate_uniqueness_of(:criterion).scoped_to(:account_id) }
+  end
 
   it "only accepts known criteria" do
     weight = build(:scoring_weight, criterion: "made_up")

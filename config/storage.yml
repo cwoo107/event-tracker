@@ -6,6 +6,17 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
+# DigitalOcean Spaces (S3-compatible). Values resolve through AppCredentials
+# (DO_SPACES_* env vars first, then credentials do_spaces:*). Only selected
+# when a bucket is configured - see config/initializers/active_storage.rb.
+digitalocean:
+  service: S3
+  endpoint: <%= AppCredentials.do_spaces_endpoint %>
+  region: <%= AppCredentials.do_spaces_region || "us-east-1" %>
+  bucket: <%= AppCredentials.do_spaces_bucket %>
+  access_key_id: <%= AppCredentials.do_spaces_access_key_id %>
+  secret_access_key: <%= AppCredentials.do_spaces_secret_access_key %>
+
 # Use bin/rails credentials:edit to set the AWS secrets (as aws:access_key_id|secret_access_key)
 # amazon:
 #   service: S3

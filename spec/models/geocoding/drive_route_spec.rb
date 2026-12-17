@@ -79,6 +79,42 @@ RSpec.describe Geocoding::DriveRoute, type: :model do
     end
   end
 
+  describe "with depart_at: instead of arrive_by:" do
+    let(:depart_at) { Time.zone.parse("2026-09-01 15:30") }
+
+    it "makes a single request departing at that time and exposes the route" do
+      http = instance_double(Net::HTTP)
+      allow(http).to receive(:use_ssl=)
+      allow(http).to receive(:open_timeout=)
+      allow(http).to receive(:read_timeout=)
+      allow(Net::HTTP).to receive(:new).and_return(http)
+      expect(http).to receive(:get).once
+        .with(a_string_including("depart_at=2026-09-01T15%3A30%3A00Z")).and_return(response_for(duration: 4000))
+
+      route = described_class.new(origin: destination, destination: origin, depart_at: depart_at, access_token: "token")
+
+      expect(route).to be_found
+      expect(route.duration_seconds).to eq(4000)
+      expect(route.distance_meters).to eq(123_457)
+      expect(route.depart_at).to eq(depart_at)
+    end
+
+    it "fails closed when Mapbox has no route" do
+      stub_http_get(instance_double(Net::HTTPResponse, code: "422", body: "{}"))
+
+      route = described_class.new(origin: destination, destination: origin, depart_at: depart_at, access_token: "token")
+
+      expect(route).not_to be_found
+      expect(route.depart_at).to be_nil
+    end
+
+    it "refuses both arrive_by: and depart_at:" do
+      expect {
+        described_class.new(origin: origin, destination: destination, arrive_by: arrive_by, depart_at: depart_at)
+      }.to raise_error(ArgumentError)
+    end
+  end
+
   describe "without an arrival time" do
     it "fails closed without making a request" do
       expect(Net::HTTP).not_to receive(:new)

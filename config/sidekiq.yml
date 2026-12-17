@@ -1,0 +1,7 @@
+# Sidekiq reads this by default (bundle exec sidekiq). Weighted queues:
+# default (mail, drive times, Active Storage) is checked 3x as often as
+# google_calendar, so a large calendar backfill never delays reminders.
+:concurrency: <%= ENV.fetch("SIDEKIQ_CONCURRENCY", 5) %>
+:queues:
+  - [default, 3]
+  - [google_calendar, 1]

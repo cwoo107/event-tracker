@@ -3,7 +3,11 @@ require "rails_helper"
 RSpec.describe Liaison, type: :model do
   describe "validations" do
     it { is_expected.to validate_presence_of(:color) }
-    it { is_expected.to validate_uniqueness_of(:color) }
+    describe "color uniqueness" do
+      subject { create(:liaison, color: "#1f8a4c") }
+
+      it { is_expected.to validate_uniqueness_of(:color).scoped_to(:account_id) }
+    end
 
     it "does not let an existing admin also become a liaison" do
       account = create(:account)

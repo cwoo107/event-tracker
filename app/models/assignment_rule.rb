@@ -6,8 +6,8 @@ class AssignmentRule < ApplicationRecord
   # separate column, since each rule has exactly one meaningful unit:
   KEYS = {
     "max_weekly_events" => "events per week",
-    "overnight_required_over_hours" => "one-way drive hours before an approved overnight is required",
-    "no_consecutive_long_haul_miles" => "one-way miles considered long-haul, disallowed on consecutive days",
+    "overnight_required_over_hours" => "drive hours on the longest leg (out or back) before an approved overnight is required",
+    "no_consecutive_long_haul_miles" => "miles on the longest leg (out or back) considered long-haul, disallowed on consecutive days",
     "earliest_departure_minutes" => "minutes since midnight for the earliest allowed departure",
     "latest_return_minutes" => "minutes since midnight for the latest allowed return",
     "weekend_events_annual_cap" => "weekend events per liaison per year",

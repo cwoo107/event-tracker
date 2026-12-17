@@ -1,0 +1,23 @@
+<%#
+  The pop-up shell. Render once on a page; then any link or form with
+  data: { turbo_frame: "modal" } opens its response in it (see
+  modal_controller.js and the ModalFrame controller concern). Responses
+  wrap their content in turbo_frame_tag "modal", start with
+  shared/_modal_header (or their own header carrying id="modal_title"),
+  and close with a data-action="modal#close" button.
+
+  Below md it's a sheet pinned to the bottom of the screen (up to 92% of
+  the height, scrolling inside); at md+ a centered 672px panel.
+%>
+<dialog data-controller="modal"
+        data-action="click->modal#backdropClose turbo:frame-load->modal#open turbo:frame-missing->modal#frameMissing turbo:before-cache@document->modal#beforeCache"
+        aria-modal="true" aria-labelledby="modal_title"
+        class="p-0 border-0 bg-white text-slate-900 shadow-lg overflow-hidden
+               m-0 mt-auto w-full max-w-none rounded-t-2xl
+               md:m-auto md:max-w-2xl md:rounded-lg
+               backdrop:bg-slate-900/40">
+  <div data-modal-target="panel"
+       class="max-h-[92dvh] md:max-h-[88vh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+    <%= turbo_frame_tag "modal", data: { modal_target: "frame" } %>
+  </div>
+</dialog>

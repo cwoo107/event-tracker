@@ -1,0 +1,16 @@
+<%# An app event (CalendarMonth::EventEntry): a bar in a day cell, or a row in the day pop-up (row: true). Opens its details pop-up. %>
+<% row = local_assigns.fetch(:row, false) %>
+<% event = event_entry.event %>
+<% style = marker_style(event) %>
+<% host_first_name = event_host_first_name(event) %>
+<%= link_to event_path(event), data: { turbo_frame: "modal" }, title: event.title,
+      class: "#{calendar_entry_class(row)} #{style.text_dark ? 'text-slate-700' : 'text-white'}",
+      style: "background: #{style.fill}; border: 1.5px solid #{style.border};" do %>
+  <% if row %>
+    <span class="tabular-nums whitespace-nowrap text-[12px] opacity-80 flex-none"><%= calendar_entry_time(event_entry) %></span>
+    <span class="font-medium truncate"><%= event.title %></span>
+    <span class="text-[12px] opacity-80 truncate"><%= safe_join([ host_first_name, event.city ].compact_blank, " | ") %></span>
+  <% else %>
+    <%= host_first_name ? safe_join([ host_first_name, event.city ], " — ") : event.city %>
+  <% end %>
+<% end %>

@@ -49,7 +49,7 @@
               <p class="text-[11px] text-slate-500"><%= event.starts_at.strftime("%H:%M") %>&ndash;<%= event.ends_at.strftime("%H:%M") %></p>
             </td>
             <td class="px-3 py-2.5 whitespace-nowrap text-slate-500">
-              <%= format_drive_time(event.drive_time_minutes) || "&mdash;".html_safe %>
+              <%= format_drive_time(event.total_drive_time_minutes) || "&mdash;".html_safe %>
             </td>
             <td class="px-3 py-2.5">
               <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded"><%= event.source.humanize %></span>

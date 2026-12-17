@@ -1,0 +1,12 @@
+<% if event.drive_time_minutes -%>
+Drive from <%= event.drive_origin_name %>: <%= event.drive_time_minutes %>m (<%= event.drive_distance_miles %>mi)
+<% end -%>
+<% if (next_event = event.continuing_event) -%>
+Then on to: <%= next_event.title %>
+<% elsif event.return_drive_time_minutes -%>
+Drive back to HQ: <%= event.return_drive_time_minutes %>m (<%= event.return_drive_distance_miles %>mi)
+<% end -%>
+<% trip = event.trip -%>
+<% if trip.total_drive_time_minutes -%>
+Total driving, HQ and back: <%= trip.total_drive_time_minutes %>m (<%= trip.total_drive_distance_miles %>mi)
+<% end -%>

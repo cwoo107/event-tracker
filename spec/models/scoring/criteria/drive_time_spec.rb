@@ -5,11 +5,11 @@ RSpec.describe Scoring::Criteria::DriveTime, type: :model do
   let(:liaison) { create(:liaison) }
   let(:admin) { create(:user, :admin) }
 
-  def assign_past_event!(liaison, drive_time_seconds:, on:)
+  def assign_past_event!(liaison, drive_time_seconds:, on:, return_drive_time_seconds: drive_time_seconds)
     past_event = create(:event,
       starts_at: Time.zone.local(on.year, on.month, on.day, 9),
       ends_at: Time.zone.local(on.year, on.month, on.day, 11),
-      drive_time_seconds: drive_time_seconds)
+      drive_time_seconds: drive_time_seconds, return_drive_time_seconds: return_drive_time_seconds)
     past_event.assign_to!(liaison, by: admin)
   end
 
@@ -24,13 +24,19 @@ RSpec.describe Scoring::Criteria::DriveTime, type: :model do
   end
 
   it "scores 0.5 at exactly the team average" do
-    assign_past_event!(liaison, drive_time_seconds: 5 * 3600, on: Date.new(2026, 2, 1)) # 5h one-way -> 10 round-trip hrs
+    assign_past_event!(liaison, drive_time_seconds: 5 * 3600, on: Date.new(2026, 2, 1)) # 5h out + 5h back -> 10 hrs
+    criterion = described_class.new(event, liaison, team_average_hours: 10.0)
+    expect(criterion.score).to eq(0.5)
+  end
+
+  it "counts only the legs actually driven (no return leg when the trip continues elsewhere)" do
+    assign_past_event!(liaison, drive_time_seconds: 10 * 3600, return_drive_time_seconds: nil, on: Date.new(2026, 2, 1))
     criterion = described_class.new(event, liaison, team_average_hours: 10.0)
     expect(criterion.score).to eq(0.5)
   end
 
   it "scores 0.0 at double the team average or beyond" do
-    assign_past_event!(liaison, drive_time_seconds: 10 * 3600, on: Date.new(2026, 2, 1)) # 20 round-trip hrs
+    assign_past_event!(liaison, drive_time_seconds: 10 * 3600, on: Date.new(2026, 2, 1)) # 20 hrs out and back
     criterion = described_class.new(event, liaison, team_average_hours: 10.0)
     expect(criterion.score).to eq(0.0)
   end

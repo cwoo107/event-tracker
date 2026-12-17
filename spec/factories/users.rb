@@ -12,6 +12,10 @@ FactoryBot.define do
       after(:create) { |user, evaluator| create(:account_membership, user: user, role: :liaison, account: evaluator.account) }
     end
 
+    trait :coordinator do
+      after(:create) { |user, evaluator| create(:account_membership, user: user, role: :coordinator, account: evaluator.account) }
+    end
+
     trait :admin do
       after(:create) { |user, evaluator| create(:account_membership, user: user, role: :admin, account: evaluator.account) }
     end
