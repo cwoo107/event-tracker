@@ -48,7 +48,11 @@ Rails.application.configure do
   config.active_support.report_deprecations = false
 
   # Replace the default in-process memory cache store with a durable alternative.
-  config.cache_store = :redis_cache_store, { url: ENV.fetch("REDIS_URL", "redis://localhost:6379/1") }
+  # REDIS_CACHE_URL is a separate Redis from Sidekiq's REDIS_URL: the cache should evict
+  # old keys when full (allkeys-lru), Sidekiq's must never evict (noeviction).
+  config.cache_store = :redis_cache_store, {
+    url: ENV["REDIS_CACHE_URL"].presence || ENV.fetch("REDIS_URL", "redis://localhost:6379/1")
+  }
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :sidekiq
