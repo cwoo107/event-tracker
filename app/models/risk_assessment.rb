@@ -45,11 +45,16 @@ class RiskAssessment
   end
 
   def results
-    @results ||= @pool.map { |liaison| assess(liaison) }
+    @pool.map { |liaison| self.for(liaison) }
   end
 
+  # Assessed on demand and remembered, so a single profile costs one
+  # assessment rather than the whole pool's. nil for anyone outside the
+  # pool (e.g. a deactivated liaison).
   def for(liaison)
-    results.find { |result| result.liaison == liaison }
+    return unless @pool.include?(liaison)
+
+    assessments[liaison.id] ||= assess(liaison)
   end
 
   def flagged
@@ -69,6 +74,10 @@ class RiskAssessment
   end
 
   private
+
+  def assessments
+    @assessments ||= {}
+  end
 
   def assess(liaison)
     reasons = []

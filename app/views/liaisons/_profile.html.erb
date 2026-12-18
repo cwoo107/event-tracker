@@ -25,11 +25,14 @@
           Marketing &amp; Education Liaison
           <%= " | based #{liaison.home_city}".html_safe if liaison.home_city.present? %>
         </p>
-        <%= mail_to liaison.email_address,
-              class: "mt-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-700 hover:text-brand-800 max-md:min-h-11 break-all",
-              data: native_haptic_data(:impact) do %>
-          <svg class="flex-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-          <%= liaison.email_address %>
+        <%# A deleted member's address is a placeholder nobody reads. %>
+        <% unless liaison.former_member? %>
+          <%= mail_to liaison.email_address,
+                class: "mt-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-700 hover:text-brand-800 max-md:min-h-11 break-all",
+                data: native_haptic_data(:impact) do %>
+            <svg class="flex-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            <%= liaison.email_address %>
+          <% end %>
         <% end %>
         <% if liaison.skills.any? %>
           <div class="flex gap-1.5 mt-2 flex-wrap">
@@ -50,7 +53,7 @@
           <% if Current.admin? %>
             <% if liaison.destroyable? %>
               <%= button_to "Delete", liaison_path(liaison), method: :delete, id: "delete-liaison",
-                    data: native_haptic_data(:warning, turbo_confirm: "Delete #{liaison.name}? This removes their login too."),
+                    data: native_haptic_data(:warning, turbo_confirm: "Delete #{liaison.name}? They'll lose access to #{Current.account.name}."),
                     class: "text-[12px] text-slate-400 hover:text-rose-600 bg-transparent border-0 cursor-pointer" %>
             <% else %>
               <span class="text-[12px] text-slate-300" title="Has assignment history - deactivate instead of deleting">Delete</span>

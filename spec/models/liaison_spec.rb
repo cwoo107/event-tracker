@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Liaison, type: :model do
+  include ActiveSupport::Testing::TimeHelpers
+
   describe "validations" do
     it { is_expected.to validate_presence_of(:color) }
     describe "color uniqueness" do
@@ -39,6 +41,28 @@ RSpec.describe Liaison, type: :model do
       liaison = build(:liaison, region: "Tahoe")
       expect(liaison).not_to be_valid
     end
+
+    # A deleted member's profile is kept, deactivated, for the event log.
+    # Turning it back on would put someone who can't sign in back in the
+    # auto-assign pool.
+    it "won't reactivate the profile of someone who has left the organization" do
+      account = create(:account)
+      create(:user, :admin, account: account)
+      liaison = create(:liaison, account: account)
+      create(:assignment, event: create(:event, account: account, status: :completed), liaison: liaison)
+      UserDeletion.new(liaison.user).perform!
+
+      expect(liaison.reload.update(active: true)).to be(false)
+      expect(liaison.errors[:active]).to include("can't be turned back on - #{liaison.name} is no longer a member of this organization")
+      expect(liaison.reload).not_to be_active
+      expect(AccountMembership.where(user: liaison.user, account: account)).to be_empty
+    end
+
+    it "still reactivates a current member's profile" do
+      liaison = create(:liaison, active: false)
+
+      expect(liaison.update(active: true)).to be(true)
+    end
   end
 
   describe "#available_weeks" do
@@ -67,6 +91,16 @@ RSpec.describe Liaison, type: :model do
       create(:liaison_time_off, starts_on: Date.new(2027, 3, 10), ends_on: Date.new(2027, 3, 12))
 
       expect(liaison.upcoming_time_offs(reference_date: Date.new(2027, 3, 10))).to eq([ current, later ])
+    end
+
+    # 01:00 UTC on Dec 19 is still the evening of Dec 18 in California.
+    it "keeps time off ending today until the local day is over" do
+      liaison = create(:liaison)
+      ending_today = create(:liaison_time_off, liaison: liaison, starts_on: Date.new(2026, 12, 15), ends_on: Date.new(2026, 12, 18))
+
+      travel_to Time.utc(2026, 12, 19, 1, 0) do
+        expect(liaison.upcoming_time_offs).to eq([ ending_today ])
+      end
     end
   end
 

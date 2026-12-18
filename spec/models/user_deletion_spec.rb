@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe UserDeletion do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:account) { create(:account) }
 
   def past_event(account)
@@ -155,6 +157,25 @@ RSpec.describe UserDeletion do
       expect(upcoming).to be_unassigned
       expect(upcoming.active_assignments).to be_empty
       expect(upcoming.activities.recent_first.first.action).to eq("unassigned")
+    end
+
+    # Event times are wall-clock (see TodayBriefing.local_now): at 17:00 UTC
+    # it's 09:00 in California, so a 14:00 event is still to come and one
+    # running 08:00-10:00 is happening now - neither may be left with an
+    # anonymous host.
+    it "releases events later today and in progress by the local clock, not UTC" do
+      travel_to Time.utc(2026, 12, 18, 17, 0) do
+        later_today = create(:event, account: account, starts_at: Time.utc(2026, 12, 18, 14), ends_at: Time.utc(2026, 12, 18, 16))
+        in_progress = create(:event, account: account, starts_at: Time.utc(2026, 12, 18, 8), ends_at: Time.utc(2026, 12, 18, 10))
+        finished = create(:event, account: account, starts_at: Time.utc(2026, 12, 18, 6), ends_at: Time.utc(2026, 12, 18, 8))
+        [ later_today, in_progress, finished ].each { |event| event.assign_to!(liaison, by: admin) }
+
+        described_class.new(user).perform!
+
+        expect(later_today.reload).to be_unassigned
+        expect(in_progress.reload).to be_unassigned
+        expect(finished.reload).to be_assigned
+      end
     end
 
     it "promotes the remaining secondary host on an upcoming co-hosted event" do

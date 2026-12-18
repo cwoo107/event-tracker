@@ -5,9 +5,12 @@
 <% end %>
 
 <div class="md:flex md:h-app-screen">
-  <aside class="hidden md:flex md:flex-col md:w-[300px] md:flex-none border-r border-slate-200 bg-white">
-    <%= render "liaisons/sidebar" %>
-  </aside>
+  <%# md+ only, and the app (a modal here) is never md+. %>
+  <% unless native_app? %>
+    <aside class="hidden md:flex md:flex-col md:w-[300px] md:flex-none border-r border-slate-200 bg-white">
+      <%= render "liaisons/sidebar" %>
+    </aside>
+  <% end %>
 
   <main class="md:flex-1 min-w-0 md:overflow-y-auto">
     <%= render "liaisons/form", liaison: @liaison, url: liaison_path(@liaison), http_method: :patch %>

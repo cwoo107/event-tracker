@@ -39,6 +39,7 @@ class Liaison < ApplicationRecord
             format: { with: /\A#[0-9A-Fa-f]{6}\z/, message: "must be a hex color like #1F8A4C" }
   validates :region, inclusion: { in: REGIONS }, allow_blank: true
   validate :user_has_liaison_role
+  validate :stays_retired_once_departed, on: :update
   before_validation :ensure_membership_liaison_role
   # Persisting the bumped/found membership has to wait until after create:
   # for a brand-new user (the normal "add a liaison" flow, built via
@@ -48,7 +49,7 @@ class Liaison < ApplicationRecord
   # create transaction still means a rollback if it fails.
   after_create :persist_membership_for_account
 
-  delegate :email_address, :name, to: :user
+  delegate :email_address, :name, :former_member?, to: :user
   alias_method :display_name, :name
 
   # A hard delete would cascade through dependent: :destroy on assignments
@@ -160,8 +161,10 @@ class Liaison < ApplicationRecord
   end
 
   # Time off that hasn't ended yet, soonest first - the profile's "Time off"
-  # list (the scoring engine reads liaison_time_offs directly).
-  def upcoming_time_offs(reference_date: Date.current)
+  # list (the scoring engine reads liaison_time_offs directly). "Today" is
+  # the local day (TodayBriefing.local_now): by UTC, time off ending today
+  # would vanish from the list mid-afternoon in California.
+  def upcoming_time_offs(reference_date: TodayBriefing.local_now.to_date)
     liaison_time_offs.where(ends_on: reference_date..).order(:starts_on)
   end
 
@@ -175,6 +178,13 @@ class Liaison < ApplicationRecord
     active_assignments.joins(:event).includes(:event)
                        .merge(Event.where(starts_at: date.beginning_of_day..date.end_of_day))
                        .detect { |assignment| (assignment.event.longest_leg_distance_miles || 0) >= threshold_miles.to_f }
+  end
+
+  # #membership_for_account's memo is about one save; a reload starts
+  # over, so the membership is looked up again rather than trusted.
+  def reload(*)
+    @membership_for_account = nil
+    super
   end
 
   private
@@ -198,6 +208,17 @@ class Liaison < ApplicationRecord
     return unless user && account
 
     errors.add(:user, "must have the liaison role") unless membership_for_account&.liaison?
+  end
+
+  # A profile outlives its person's membership when they leave (UserDeletion
+  # keeps it, deactivated, for the event log). The membership lookup below
+  # would quietly build a fresh one that's never saved, so without this an
+  # admin could flip the profile back on and put someone who can't sign in
+  # back in the auto-assign pool.
+  def stays_retired_once_departed
+    return unless will_save_change_to_active?(to: true) && membership_for_account&.new_record?
+
+    errors.add(:active, "can't be turned back on - #{name} is no longer a member of this organization")
   end
 
   # accepts_nested_attributes_for builds `user` with no knowledge of this

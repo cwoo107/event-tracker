@@ -29,7 +29,7 @@ class DashboardReport
   end
 
   def open_requests_count
-    @account.events.unassigned.count
+    @account.events_awaiting_assignment.count
   end
 
   def assigned_this_week_count
@@ -115,8 +115,10 @@ class DashboardReport
             .sort_by { |_, count| -count }
   end
 
+  # Cancelled events aren't coming up for anyone - left in, they'd read
+  # as "Unassigned".
   def upcoming_events(limit: 8)
-    @account.events.upcoming.in_next_days(30).includes(:liaisons, active_assignments: [ :user, :liaison ]).order(:starts_at).limit(limit)
+    @account.events.upcoming.in_next_days(30).where.not(status: :cancelled).includes(:liaisons, active_assignments: [ :user, :liaison ]).order(:starts_at).limit(limit)
   end
 
   def burnout_watch

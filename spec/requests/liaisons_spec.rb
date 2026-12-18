@@ -76,9 +76,45 @@ RSpec.describe "Liaisons", type: :request do
       get liaison_path(liaison), headers: native
       expect(response.body).not_to include(edit_liaison_path(liaison), "delete-liaison")
     end
+
+    it "shows a deleted member's kept profile as history: no email to write to, nothing to edit" do
+      create(:assignment, event: create(:event, account: account, status: :completed), liaison: liaison)
+      UserDeletion.new(liaison.user).perform!
+
+      [ {}, native ].each do |headers|
+        get liaison_path(liaison), headers: headers
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(UserDeletion::FORMER_MEMBER_NAME)
+        expect(response.body).not_to include("mailto:", "deleted.invalid", edit_liaison_path(liaison))
+      end
+    end
+
+    # Below md the web hides the roster beside a profile, and the app is
+    # always below md - so the app doesn't render it (or assess every
+    # liaison's risk for it) at all. The desktop web keeps it.
+    it "renders the roster sidebar on the web only" do
+      teammate = create(:liaison, account: account)
+
+      get liaison_path(liaison)
+      expect(response.body).to include(liaison_path(teammate))
+
+      get liaison_path(liaison), headers: native
+      expect(response.body).not_to include(liaison_path(teammate))
+    end
   end
 
   describe "GET /liaisons/:id/edit" do
+    it "won't edit a deleted member's kept profile" do
+      create(:assignment, event: create(:event, account: account, status: :completed), liaison: liaison)
+      UserDeletion.new(liaison.user).perform!
+
+      get edit_liaison_path(liaison)
+
+      expect(response).to redirect_to(liaison_path(liaison))
+      expect(flash[:alert]).to eq("This profile belongs to a former member and can't be edited.")
+    end
+
     it "is a native form page with Save in the navbar" do
       get edit_liaison_path(liaison), headers: native
 
@@ -118,6 +154,42 @@ RSpec.describe "Liaisons", type: :request do
 
       expect(response.location).to start_with(turbo_recede_historical_location_url)
       expect(response.location).to include("notice=Liaison+removed.")
+    end
+
+    it "keeps the note a liaison wrote, credited to a former member, rather than failing" do
+      note = Note.create!(event: create(:event, account: account), author: liaison.user, body: "Booth is by gate B.")
+
+      delete liaison_path(liaison)
+
+      expect(response).to redirect_to(liaisons_path)
+      expect(Liaison.exists?(liaison.id)).to be(false)
+      expect(note.reload.author).to be_former_member
+    end
+
+    it "removes a liaison who ticked off a material item" do
+      create(:event_material_item, event: create(:event, account: account), checked: true, checked_by: liaison.user)
+
+      delete liaison_path(liaison)
+
+      expect(response).to redirect_to(liaisons_path)
+      expect(User.exists?(liaison.user_id)).to be(false)
+    end
+
+    it "only takes away this organization when the person belongs to another one too" do
+      other_account = create(:account)
+      create(:account_membership, user: liaison.user, account: other_account, role: :coordinator)
+      create(:event_material_item, event: create(:event, account: account), checked: true, checked_by: liaison.user)
+      here = liaison.user.sessions.create!(account: account)
+      there = liaison.user.sessions.create!(account: other_account)
+
+      delete liaison_path(liaison)
+
+      user = liaison.user.reload
+      expect(Liaison.exists?(liaison.id)).to be(false)
+      expect(user.name).not_to eq(UserDeletion::FORMER_MEMBER_NAME)
+      expect(user.accounts).to eq([ other_account ])
+      expect(Session.exists?(here.id)).to be(false)
+      expect(Session.exists?(there.id)).to be(true)
     end
   end
 end

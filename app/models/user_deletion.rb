@@ -21,6 +21,9 @@
 # nobody turns up.
 class UserDeletion
   FORMER_MEMBER_NAME = "Former member".freeze
+  # Reserved (RFC 2606): an anonymised login's address can never receive
+  # mail or collide with a real one. User#former_member? keys off it.
+  ANONYMISED_EMAIL_DOMAIN = "deleted.invalid".freeze
 
   # Who-last-changed-this columns with no history value of their own and
   # no association on User to nullify them on destroy. Cleared in every
@@ -67,13 +70,15 @@ class UserDeletion
 
   private
 
-  # Still-to-come events this person is an active host of, in the
-  # organizations that outlive them. Event#unassign! promotes a secondary
-  # host if there is one, otherwise puts the event back to unassigned so it
-  # shows up on Requests again.
+  # Events this person is an active host of that haven't finished yet - in
+  # progress or still to come - in the organizations that outlive them.
+  # Event times are wall-clock, so "now" is TodayBriefing.local_now: UTC
+  # would already count a Pacific afternoon's event as over. Event#unassign!
+  # promotes a secondary host if there is one, otherwise puts the event back
+  # to unassigned so it shows up on Requests again.
   def release_upcoming_hosting!
     Event.joins(:active_assignments).merge(Assignment.where(user: user))
-         .where(starts_at: Time.current..).where.not(status: %i[completed cancelled])
+         .where(ends_at: TodayBriefing.local_now..).where.not(status: %i[completed cancelled])
          .distinct.find_each { |event| event.unassign!(by: user, host: user) }
   end
 
@@ -112,11 +117,9 @@ class UserDeletion
       Activity.where(actor: user).exists?
   end
 
-  # The .invalid TLD is reserved (RFC 2606), so the address can never
-  # receive mail or collide with a real one, and the original address is
-  # free to register again.
+  # The original address is free to register again.
   def anonymise!
     user.update!(name: FORMER_MEMBER_NAME, job_title: nil, password: SecureRandom.base58(48),
-                 email_address: "deleted-#{SecureRandom.uuid}@deleted.invalid")
+                 email_address: "deleted-#{SecureRandom.uuid}@#{ANONYMISED_EMAIL_DOMAIN}")
   end
 end

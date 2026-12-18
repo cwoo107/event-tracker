@@ -52,6 +52,17 @@ RSpec.describe "Today", type: :request do
       expect(body).not_to include("Across the team")
     end
 
+    it "keeps a completed event out of the next-up card, whose header stays brand green" do
+      event_at(10, 8, title: "Wrapped Early", host: liaison).update!(status: :completed)
+      event_at(10, 13, title: "Afternoon Fair", host: liaison)
+
+      get today_path
+
+      header = Nokogiri::HTML(response.body).at_css("article[aria-labelledby='next-up-title'] > a")
+      expect(header.at_css("#next-up-title").text).to eq("Afternoon Fair")
+      expect(header["class"]).to include("bg-brand-700", "text-white")
+    end
+
     it "shows materials progress and co-hosts on the next event" do
       event = event_at(10, 13, title: "Co-hosted Fair", host: liaison)
       event.assign_to!(create(:liaison, account: account, user: create(:user, :liaison_role, account: account, name: "Sam Ortiz")), by: admin)

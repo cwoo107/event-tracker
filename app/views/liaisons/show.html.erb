@@ -1,10 +1,12 @@
 <% content_for :title, "#{@liaison.name} | USAN Event Liaison Tracker" %>
-<% can_edit = Current.admin? || Current.liaison == @liaison %>
+<%# A deleted member's kept profile is history (User#former_member?):
+    there's nobody left to edit it for. %>
+<% can_edit = (Current.admin? || Current.liaison == @liaison) && !@liaison.former_member? %>
 <%= native_navbar_tag(@liaison.name) do |navbar| %>
   <% if can_edit %>
     <%= navbar.button "Edit", href: edit_liaison_path(@liaison) %>
   <% end %>
-  <% if Current.admin? && @liaison.destroyable? %>
+  <% if can_edit && Current.admin? && @liaison.destroyable? %>
     <%= navbar.button icons: { ios: "ellipsis.circle", android: "more_vert" } do |menu| %>
       <%= menu.item "Delete liaison", click: "#delete-liaison", icons: { ios: "trash", android: "delete" }, destructive: true %>
     <% end %>
@@ -12,9 +14,13 @@
 <% end %>
 
 <div class="flex flex-col md:flex-row md:h-app-screen">
-  <aside class="hidden md:flex flex-col w-full md:w-[300px] md:flex-none border-r border-slate-200 bg-white">
-    <%= render "liaisons/sidebar" %>
-  </aside>
+  <%# The roster beside the profile is md+ only, and the app is never md+,
+      so it isn't rendered there at all. %>
+  <% unless native_app? %>
+    <aside class="hidden md:flex flex-col w-full md:w-[300px] md:flex-none border-r border-slate-200 bg-white">
+      <%= render "liaisons/sidebar" %>
+    </aside>
+  <% end %>
 
   <main class="flex-1 min-w-0 md:overflow-y-auto">
     <%# The app has a native back button; the web on a phone needs this one. %>

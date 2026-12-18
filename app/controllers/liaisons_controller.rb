@@ -49,11 +49,10 @@ class LiaisonsController < ApplicationController
     end
   end
 
-  # Destroys the User, not the Liaison directly - User#has_one :liaison,
-  # dependent: :destroy already cascades correctly, and removing the login
-  # along with the profile is the right behavior for "this person is gone,"
-  # as opposed to Activatable's active: false for "not taking assignments
-  # right now."
+  # Takes the person out of this organization (LiaisonRemoval) - "this
+  # person is gone," as opposed to Activatable's active: false for "not
+  # taking assignments right now." Their access to any other organization
+  # is theirs to keep.
   def destroy
     unless @liaison.destroyable?
       redirect_to liaison_path(@liaison),
@@ -64,7 +63,7 @@ class LiaisonsController < ApplicationController
     # In the app this pops the deleted profile back to the roster (which
     # reloads fresh - Turbo drops its snapshots after a form submission)
     # instead of pushing a second roster on top of it.
-    @liaison.user.destroy
+    LiaisonRemoval.new(@liaison).perform!
     recede_or_redirect_to liaisons_path, notice: "Liaison removed.", status: :see_other
   end
 
@@ -80,7 +79,14 @@ class LiaisonsController < ApplicationController
     redirect_to liaisons_path, alert: "Only admins can do that."
   end
 
+  # A deleted member's kept profile is history: editing it could only
+  # hand the anonymised login a real address again.
   def authorize_edit!
+    if @liaison.former_member?
+      redirect_to liaison_path(@liaison), alert: "This profile belongs to a former member and can't be edited."
+      return
+    end
+
     return if Current.admin?
     return if @liaison.user_id == Current.user.id
 
