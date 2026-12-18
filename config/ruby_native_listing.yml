@@ -1,0 +1,49 @@
+# App Store and Google Play listing. `ruby_native listing push` saves it to Ruby Native;
+# publishing to a store is a separate step.
+
+name: 811 Event Tracker
+subtitle: Staff and host outreach events
+primary_category: Business
+secondary_category: Productivity
+keywords: "liaison,outreach,schedule,calendar,assignment,damage prevention,dig safe,usan,coordinator,request"
+whats_new: # up to 4000 characters
+privacy_policy_url: https://y5pmo.hatchboxapp.com/privacy
+support_url:
+support_email:
+website: https://y5pmo.hatchboxapp.com
+copyright: 2026 811 Event Tracker
+review_contact: # who App Review contacts; never shown on the store
+  first_name:
+  last_name:
+  email:
+  phone: # "+1 503 555 0100", quoted
+description: |
+  811 Event Tracker keeps your outreach and education events staffed, on schedule, and on the map.
+
+  Built for 811 call-before-you-dig teams, it brings every event request, every host, and every drive into one place, whether you are triaging requests at a desk or pulling into the parking lot.
+
+  FOR LIAISONS IN THE FIELD
+  - Open the app to Today: your next event, when to be on site, and when to leave
+  - One tap for driving directions, or to call, text, or email the requester
+  - Tick off materials and equipment as you pack
+  - Take photos at the event and add them on the spot
+  - See the week ahead, grouped by day, with drive times
+  - Get a notification when you are assigned, rescheduled, or due at an event tomorrow
+
+  FOR COORDINATORS
+  - A requests inbox with a badge for everything still waiting on a host
+  - Ranked suggestions for each event, based on drive time, workload, and regional familiarity
+  - Auto-assign the best match in one tap, or pick someone yourself
+  - Add a second host, reassign, or mark an event complete from your phone
+  - A month calendar with every host's events, travel days, and time off
+  - A map of upcoming events with filters by liaison and event type
+
+  FOR THE WHOLE TEAM
+  - A shared roster with each liaison's region, workload, and upcoming time off
+  - A dashboard of workload, drive time, and regional coverage for any reporting period, with PDF export
+  - Google Calendar sync so events show up where your team already looks
+  - Separate organizations, each with its own events, people, and settings
+
+  811 Event Tracker requires an account with your organization. New organizations can sign up in the app.
+
+# ios: and android: replace name, subtitle, description, or whats_new for one store.
