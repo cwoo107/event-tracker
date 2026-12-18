@@ -19,5 +19,10 @@ RSpec.describe User, type: :model do
       user = build(:user, name: "Caleb")
       expect(user.short_name).to eq("Caleb")
     end
+
+    it "leaves a deleted member's anonymised name whole" do
+      user = build(:user, name: UserDeletion::FORMER_MEMBER_NAME)
+      expect(user.short_name).to eq("Former member")
+    end
   end
 end

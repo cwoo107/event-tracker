@@ -43,6 +43,18 @@ class CalendarMonth
     weeks.flatten.find { |cell| cell.date == date }
   end
 
+  def include?(date)
+    date.year == year && date.month == month
+  end
+
+  # The day the phone layout lists under the grid: the one asked for when
+  # it's in this month, otherwise today if this is the current month,
+  # otherwise the 1st.
+  def agenda_cell(requested, today:)
+    date = [ requested, today ].compact.find { |day| include?(day) } || @date
+    cell_for(date)
+  end
+
   def year
     @date.year
   end

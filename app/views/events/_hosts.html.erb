@@ -1,7 +1,10 @@
-<%# Hosts section of the detail panel: every active host (liaison or not), per-host role/remove actions, and the manual picker. %>
+<%# Hosts section of the detail panel: every active host (liaison or not), per-host role/remove actions, and the manual picker.
+    In the app this sits in a card on the event screen, whose own heading replaces this one; the ranked-suggestion
+    links open as native modals (they're also what the navbar menu's Reassign / Add liaison items click, by id),
+    and the small text buttons grow to thumb targets. %>
 <% host_assignments = event.host_assignments %>
-<div class="p-4 border-b border-slate-100" id="event_hosts">
-  <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
+<div class="p-4 border-b border-slate-100 native:border-b-0" id="event_hosts">
+  <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2 native:hidden">
     Host<%= "s" if host_assignments.size > 1 %>
   </p>
 
@@ -11,24 +14,24 @@
         <%= host_avatar(assignment) %>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <p class="text-[13px] font-medium text-slate-900 truncate"><%= assignment.host_name %></p>
+            <p class="text-[13px] native:text-[16px] font-medium text-slate-900 truncate"><%= assignment.host_name %></p>
             <span class="<%= assignment.role_primary? ? 'text-brand-700 bg-brand-50' : 'text-slate-500 bg-slate-100' %> text-[11px] font-medium px-1.5 py-0.5 rounded">
               <%= host_role_label(assignment) %>
             </span>
           </div>
           <% if (liaison = assignment.liaison) %>
             <% weekly_count = liaison.events_in_week(event.starts_at).count %>
-            <p class="text-[11px] text-slate-500">
+            <p class="text-[11px] native:text-[13px] text-slate-500">
               <%= "based #{liaison.home_city} | " if liaison.home_city.present? %>
               <%= weekly_count %> event<%= "s" unless weekly_count == 1 %> this week
             </p>
           <% else %>
-            <p class="text-[11px] text-slate-500">Team member</p>
+            <p class="text-[11px] native:text-[13px] text-slate-500">Team member</p>
           <% end %>
         </div>
       </div>
       <div class="flex items-center justify-between gap-3 mt-2">
-        <p class="text-[11px] text-slate-400">
+        <p class="text-[11px] native:text-[12px] text-slate-400">
           <%= assignment.assignment_method.capitalize %>-assigned <%= assignment.created_at.strftime("%b %-d") %>
           <% if assignment.liaison && assignment.score %> | score <%= assignment.score.round %><% end %>
           <% if assignment.assignment_status %> | <%= assignment.assignment_status %><% end %>
@@ -36,36 +39,39 @@
         <div class="flex items-center gap-3 flex-none">
           <% if assignment.role_secondary? %>
             <%= button_to "Make primary", event_host_path(event, assignment), method: :patch, params: { role: "primary" },
-                  data: { turbo_frame: "_top" }, class: btn_class(:text) %>
+                  data: { turbo_frame: "_top" }, class: "#{btn_class(:text)} native:text-[14px] native:min-h-11" %>
           <% end %>
           <%= button_to "Remove", event_host_path(event, assignment), method: :delete,
-                data: { turbo_frame: "_top", turbo_confirm: "Remove #{assignment.host_name} from this event?" },
-                class: btn_class(:danger) %>
+                data: { turbo_frame: "_top", turbo_confirm: "Remove #{assignment.host_name} from this event?", **native_haptic_data(:warning) },
+                class: "#{btn_class(:danger)} native:text-[14px] native:min-h-11" %>
         </div>
       </div>
     </div>
   <% end %>
 
   <% if host_assignments.empty? %>
-    <p class="text-[12px] text-slate-400 mb-2">Nobody's hosting this one yet.</p>
-    <%= button_to "Auto-assign", auto_assign_event_path(event), method: :post, data: { turbo_frame: "_top" },
-          class: "w-full text-[13px] font-semibold text-brand-900 bg-lime-400 hover:bg-lime-500 rounded-lg py-2.5 border-0 cursor-pointer" %>
-    <%= link_to "View ranked suggestions", candidates_event_path(event), data: { turbo_frame: "event_detail" },
-          class: "block text-center text-[12px] font-medium text-brand-700 hover:text-brand-800 mt-2" %>
+    <p class="text-[12px] native:text-[14px] text-slate-400 mb-2">Nobody's hosting this one yet.</p>
+    <%= button_to "Auto-assign", auto_assign_event_path(event), method: :post, id: "event_auto_assign",
+          data: { turbo_frame: "_top", **native_haptic_data(:impact) },
+          class: "w-full text-[13px] font-semibold text-brand-900 bg-lime-400 hover:bg-lime-500 rounded-lg py-2.5 border-0 cursor-pointer native:min-h-12 native:text-[16px] native:rounded-xl" %>
+    <%= link_to "View ranked suggestions", candidates_event_path(event), id: "event_ranked_suggestions",
+          data: { turbo_frame: "event_detail", native_presentation: "modal" },
+          class: "block text-center text-[12px] font-medium text-brand-700 hover:text-brand-800 mt-2 native:text-[15px] native:py-2.5" %>
   <% else %>
     <% if event.requires_second_liaison? && !event.co_staffed? %>
-      <p class="text-[12px] text-amber-700 bg-amber-50 rounded-md px-2.5 py-1.5 mb-2">
+      <p class="text-[12px] native:text-[14px] text-amber-700 bg-amber-50 rounded-md px-2.5 py-1.5 mb-2">
         Attendance of <%= number_with_delimiter(event.estimated_attendees) %> is over the co-staffing threshold, so this event needs a second host.
       </p>
     <% end %>
-    <div class="flex items-center gap-3 flex-wrap">
-      <%= link_to "Add liaison", candidates_event_path(event, mode: "add"), data: { turbo_frame: "event_detail" },
-            class: "text-[12px] font-medium text-brand-700 hover:text-brand-800" %>
-      <%= link_to "Reassign", candidates_event_path(event), data: { turbo_frame: "event_detail" },
-            class: "text-[12px] font-medium text-brand-700 hover:text-brand-800" %>
-      <%= button_to "Unassign all", unassign_event_path(event), method: :post,
-            data: { turbo_frame: "_top", turbo_confirm: "Remove every host from this event?" },
-            class: btn_class(:danger) %>
+    <% action_class = "text-[12px] font-medium text-brand-700 hover:text-brand-800 native:text-[15px] native:min-h-11 native:inline-flex native:items-center" %>
+    <div class="flex items-center gap-3 native:gap-5 flex-wrap">
+      <%= link_to "Add liaison", candidates_event_path(event, mode: "add"), id: "event_add_liaison",
+            data: { turbo_frame: "event_detail", native_presentation: "modal" }, class: action_class %>
+      <%= link_to "Reassign", candidates_event_path(event), id: "event_reassign",
+            data: { turbo_frame: "event_detail", native_presentation: "modal" }, class: action_class %>
+      <%= button_to "Unassign all", unassign_event_path(event), method: :post, id: "event_unassign_all",
+            data: { turbo_frame: "_top", turbo_confirm: "Remove every host from this event?", **native_haptic_data(:warning) },
+            class: "#{btn_class(:danger)} native:text-[15px] native:min-h-11" %>
     </div>
   <% end %>
 
@@ -80,12 +86,12 @@
             <%= f.select :role, [ [ "Primary host", "primary" ], [ "Secondary host", "secondary" ] ],
                   { selected: event.primary_assignment ? "secondary" : "primary" },
                   class: "#{form_field_class} flex-1 min-w-0", aria: { label: "Host role" } %>
-            <%= f.submit "Assign", class: "text-[12px] font-medium text-brand-700 hover:text-brand-800 border border-slate-200 rounded-md px-2.5 py-2 bg-white cursor-pointer flex-none" %>
+            <%= f.submit "Assign", class: "text-[12px] font-medium text-brand-700 hover:text-brand-800 border border-slate-200 rounded-md px-2.5 py-2 bg-white cursor-pointer flex-none native:text-[15px] native:min-h-11 native:px-4" %>
           </div>
         </div>
       <% end %>
     <% else %>
-      <p class="text-[12px] text-slate-400">Everyone on the team is already hosting this event.</p>
+      <p class="text-[12px] native:text-[14px] text-slate-400">Everyone on the team is already hosting this event.</p>
     <% end %>
   </div>
 </div>

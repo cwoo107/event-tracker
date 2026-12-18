@@ -1,0 +1,124 @@
+<%# The event to get ready for, with everything needed standing in the
+    parking lot: when to be there, when to leave, where it is, who else is
+    hosting, how packed the materials are, and one tap to directions. %>
+<% checklist = ChecklistProgress.for(event) %>
+<% hosts = event.host_assignments %>
+<% origin = event.drive_origin_event %>
+<article class="bg-white border border-slate-200 rounded-lg overflow-hidden" aria-labelledby="next-up-title">
+  <%= link_to event_path(event), class: "block #{status_bg_class(event)} px-4 py-3.5 text-white" do %>
+    <div class="flex items-center justify-between gap-3">
+      <p class="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-white/70">
+        <% if schedule.in_progress?(event) %>
+          <span class="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse motion-reduce:animate-none" aria-hidden="true"></span>
+        <% end %>
+        <%= next_up_status(schedule, event) %>
+      </p>
+      <p class="text-[11px] font-medium text-white/60 flex-none"><%= event.reference_code %></p>
+    </div>
+    <p id="next-up-title" class="text-lg font-semibold mt-1 leading-snug"><%= event.title %></p>
+    <p class="text-[13px] text-white/80 mt-0.5">
+      <%= event_time_window(event) %> | <%= event.event_type.name %><% if event.estimated_attendees.present? %> | <%= number_with_delimiter(event.estimated_attendees) %> expected<% end %>
+    </p>
+  <% end %>
+
+  <div class="grid grid-cols-2 gap-px bg-slate-100 border-b border-slate-100">
+    <div class="bg-white p-3">
+      <p class="text-[11px] text-slate-400">On site</p>
+      <p class="text-[13px] font-medium text-slate-800 tabular-nums">
+        <%= event.prep_starts_at.strftime("%H:%M") %>&ndash;<%= event.teardown_ends_at.strftime("%H:%M") %>
+      </p>
+      <p class="text-[11px] text-slate-500 mt-0.5"><%= event.prep_minutes %>m prep | <%= event.teardown_minutes %>m teardown</p>
+    </div>
+    <div class="bg-white p-3">
+      <p class="text-[11px] text-slate-400">Leave by</p>
+      <% if event.drive_time_minutes %>
+        <p class="text-[13px] font-medium text-slate-800 tabular-nums"><%= event.implied_departure_time.strftime("%H:%M") %></p>
+        <p class="text-[11px] text-slate-500 mt-0.5 truncate">
+          <%= format_drive_time(event.drive_time_minutes) %> from <%= origin ? origin.title : "HQ" %>
+        </p>
+      <% else %>
+        <p class="text-[13px] font-medium text-slate-800">Not yet calculated</p>
+        <% if origin %>
+          <p class="text-[11px] text-slate-500 mt-0.5 truncate">From <%= origin.title %></p>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="divide-y divide-slate-100">
+    <div class="flex items-start gap-3 px-4 py-3">
+      <svg class="flex-none mt-0.5 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div class="min-w-0">
+        <% if event.venue_name.present? %>
+          <p class="text-[13px] font-medium text-slate-900"><%= event.venue_name %></p>
+        <% end %>
+        <p class="text-[13px] text-slate-600">
+          <%= [ event.address, [ event.city, event.zip ].compact_blank.join(" ") ].compact_blank.join(", ").presence || "Location on the map" %>
+        </p>
+      </div>
+    </div>
+
+    <% if hosts.any? %>
+      <div class="flex items-center gap-3 px-4 py-3">
+        <div class="flex -space-x-1.5 flex-none">
+          <% hosts.each do |assignment| %>
+            <%= host_avatar(assignment, size_classes: "w-7 h-7 text-[11px] ring-2 ring-white") %>
+          <% end %>
+        </div>
+        <p class="text-[13px] text-slate-600 min-w-0">
+          <% co_hosts = hosts.reject { |assignment| assignment.user_id == schedule.user.id } %>
+          <% if co_hosts.empty? %>
+            You're hosting this one
+          <% else %>
+            With <%= to_sentence(co_hosts.map(&:host_name)) %>
+          <% end %>
+        </p>
+      </div>
+    <% end %>
+
+    <% if checklist.any? %>
+      <div class="px-4 py-3">
+        <div class="flex items-center justify-between gap-3 mb-1.5">
+          <p class="text-[13px] text-slate-600">Materials</p>
+          <p class="text-[12px] font-medium <%= checklist.complete? ? "text-brand-700" : "text-slate-500" %> tabular-nums">
+            <%= checklist.complete? ? "All #{checklist.total} packed" : "#{checklist.checked} of #{checklist.total} packed" %>
+          </p>
+        </div>
+        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden" role="progressbar"
+             aria-valuemin="0" aria-valuemax="<%= checklist.total %>" aria-valuenow="<%= checklist.checked %>" aria-label="Materials packed">
+          <div class="h-full bg-brand-600 rounded-full" style="width: <%= checklist.percent %>%"></div>
+        </div>
+      </div>
+    <% end %>
+
+    <% if event.requester_name.present? || event.requester_organization.present? %>
+      <div class="flex items-center gap-3 px-4 py-3">
+        <div class="min-w-0 flex-1">
+          <p class="text-[11px] text-slate-400">Contact</p>
+          <p class="text-[13px] text-slate-700 truncate">
+            <%= [ event.requester_name, event.requester_organization ].compact_blank.join(" | ") %>
+          </p>
+        </div>
+        <% if event.requester_phone.present? %>
+          <%= link_to "tel:#{event.requester_phone.gsub(/[^\d+]/, '')}",
+                class: "#{btn_class(:secondary)} flex-none inline-flex items-center gap-1.5 min-h-11",
+                aria: { label: "Call #{event.requester_name.presence || 'the contact'}" },
+                data: native_haptic_data(:impact) do %>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+            Call
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="flex items-center gap-2 p-3 bg-slate-50 border-t border-slate-100">
+    <%= link_to directions_url(event), target: ("_blank" unless native_app?), rel: ("noopener" unless native_app?),
+          class: "#{btn_class(:cta)} flex-1 min-h-11", data: native_haptic_data(:impact) do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 19-9-9 19-2-8-8-2z"/></svg>
+      Directions
+    <% end %>
+    <%= link_to "Open event", event_path(event),
+          class: "flex-1 flex items-center justify-center min-h-11 text-[13px] font-medium text-brand-700 hover:text-brand-800 border border-slate-200 rounded-md bg-white" %>
+  </div>
+</article>

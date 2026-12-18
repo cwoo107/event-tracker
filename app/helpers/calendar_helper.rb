@@ -27,17 +27,43 @@ module CalendarHelper
   end
 
   # Host filter pill: a link, or a span with aria-current when selected.
-  def calendar_host_filter_pill(calendar, value, label, color: nil)
+  # The phone layout passes its turbo frame (so filtering reloads only the
+  # frame), the day it's showing, and taller thumb-sized pills.
+  def calendar_host_filter_pill(calendar, value, label, color: nil, frame: nil, day: nil, size_class: "py-1")
     dot = color ? tag.span(class: "w-2 h-2 rounded-full flex-none", style: "background: #{color}") : nil
     content = safe_join([ dot, label ].compact)
-    base = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium"
+    base = "inline-flex items-center gap-1.5 px-2.5 #{size_class} rounded-full text-[12px] font-medium flex-none whitespace-nowrap"
 
     if calendar.liaison == value
       tag.span(content, class: "#{base} bg-brand-700 text-white", aria: { current: "page" })
     else
-      link_to content, calendar_path(year: calendar.year, month: calendar.month, liaison: (value unless value == "all")),
-              class: "#{base} bg-slate-100 text-slate-600 hover:bg-slate-200"
+      link_to content, calendar_path(year: calendar.year, month: calendar.month, day: day&.iso8601, liaison: (value unless value == "all")),
+              class: "#{base} bg-slate-100 text-slate-600 hover:bg-slate-200 active:bg-slate-200",
+              data: ({ turbo_frame: frame, **native_haptic_data(:selection) } if frame)
     end
+  end
+
+  # One dot in a phone month cell, in the same color language as the
+  # desktop bars: a hosted event in its host's color, an unhosted one or a
+  # travel day as a ring, a Google item in Google's blue.
+  def calendar_entry_dot(entry)
+    style =
+      case entry
+      when CalendarMonth::ExternalEntry then "background: #{entry.external_event.color}"
+      when CalendarMonth::TravelDayEntry then "border: 1.5px solid #{travel_day_color(entry.event)}"
+      else
+        color = entry.event.lead_assignment&.host_color
+        color ? "background: #{color}" : "border: 1.5px solid #{EventsHelper::UNASSIGNED_BORDER}"
+      end
+    tag.span(class: "size-1.5 rounded-full flex-none", style: style)
+  end
+
+  # "Wednesday, March 10, today, 3 items" - a phone month cell's label.
+  def calendar_day_cell_label(cell, today)
+    parts = [ cell.date.strftime("%A, %B %-d") ]
+    parts << "today" if cell.date == today
+    parts << pluralize(cell.entries.size, "item") if cell.entries.any?
+    parts.join(", ")
   end
 
   # When a Google Calendar item happens, in one line:

@@ -14,7 +14,7 @@ class Events::HostsController < ApplicationController
     assignment = @event.add_host!(user, by: Current.user, role: role_param)
 
     if assignment
-      LiaisonMailer.event_assigned(assignment).deliver_later
+      AssignmentAnnouncement.new(assignment).deliver_later
       redirect_to event_path(@event), notice: "#{assignment.host_name} added as #{assignment.role} host."
     else
       redirect_to event_path(@event), alert: "#{user.name} is already hosting this event."
@@ -29,6 +29,7 @@ class Events::HostsController < ApplicationController
 
   def destroy
     @event.unassign!(by: Current.user, host: @assignment.user)
+    HostRemovalNotice.new(@assignment, by: Current.user).deliver_later
     redirect_to event_path(@event)
   end
 

@@ -1,0 +1,77 @@
+<%#
+  The Events tab's List segment in the app: the same events and filters as
+  the web table, as a phone list grouped by day (the table is for desks).
+  Filtering is a full visit that replaces this screen, so the URL - and
+  with it pull-to-refresh and the Map segment - always carries the
+  current filters, and Back never steps through filter changes.
+%>
+<% content_for :title, "Events | USAN Event Liaison Tracker" %>
+<%= native_navbar_tag("Events") do |navbar| %>
+  <%= navbar.segment "Map", href: map_path(@filter.shared_params) %>
+  <%= navbar.segment "List", href: events_path, selected: true %>
+  <%= navbar.button "New event request", icon: "plus", icons: { android: "add" }, href: new_event_path %>
+<% end %>
+
+<% today = TodayBriefing.local_now.to_date %>
+<% now = TodayBriefing.local_now %>
+
+<%= form_with url: events_path, method: :get, html: { role: "search" },
+      data: { turbo_action: "replace", controller: "auto-submit" },
+      class: "sticky top-[var(--ruby-native-safe-area-top)] z-10 bg-slate-50/95 backdrop-blur border-b border-slate-200 pt-3 pb-2" do |f| %>
+  <div class="relative px-4">
+    <svg class="absolute left-7 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <%= f.search_field :q, value: @filter.q, placeholder: "Search events, cities, requesters", id: nil,
+          aria: { label: "Search events" }, enterkeyhint: "search", autocomplete: "off", autocorrect: "off",
+          class: "w-full h-11 pl-10 pr-3 rounded-xl border-0 bg-slate-200/70 text-[16px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:bg-white" %>
+  </div>
+  <div class="mt-2 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <%= render "events/filter_chip", f: f, field: :when, label: "Dates", default: "upcoming",
+          options: options_for_select(event_timeframe_filter_options.map(&:reverse), @filter.timeframe) %>
+    <%= render "events/filter_chip", f: f, field: :status, label: "Status", default: "all",
+          options: options_for_select(event_status_filter_options.map(&:reverse), @filter.status) %>
+    <%= render "events/filter_chip", f: f, field: :liaison, label: "Liaison", default: "all",
+          options: liaison_filter_options(@filter) %>
+    <%= render "events/filter_chip", f: f, field: :type, label: "Event type", default: "all",
+          options: options_for_select(event_type_filter_options.map(&:reverse), @filter.type) %>
+  </div>
+<% end %>
+
+<div class="px-4 pt-3 pb-8">
+  <p class="px-1 mb-3 text-[13px] text-slate-500">
+    <% if @filter.total_count.zero? %>
+      <%= @filter.filtered? || @filter.timeframe != "all" ? "No events match these filters." : "No events yet." %>
+    <% else %>
+      <%= @filter.first_position %>&ndash;<%= @filter.last_position %> of <%= pluralize(number_with_delimiter(@filter.total_count), "event") %>
+      <%= { "upcoming" => "| upcoming", "past" => "| past" }[@filter.timeframe] %>
+    <% end %>
+  </p>
+
+  <div class="space-y-5">
+    <% @events.group_by { |event| event.starts_at.to_date }.each do |date, events| %>
+      <section aria-label="<%= date.strftime("%A, %B %-d, %Y") %>">
+        <h2 class="px-1 mb-1.5 text-[12px] font-semibold uppercase tracking-wide <%= date == today ? "text-brand-700" : "text-slate-500" %>">
+          <%= agenda_day_label(date, today) %><%= ", #{date.year}" unless date.year == today.year %>
+        </h2>
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+          <% events.each do |event| %>
+            <%= render "today/agenda_row", event: event, mine: false, finished: event.ends_at < now && !event.completed? %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+
+  <% if @filter.previous_page || @filter.next_page %>
+    <nav class="flex items-center gap-2 mt-5" aria-label="Pagination">
+      <% page_class = "flex-1 flex items-center justify-center min-h-11 rounded-xl border border-slate-200 bg-white text-[15px] font-semibold text-brand-700 active:bg-slate-100" %>
+      <% if @filter.previous_page %>
+        <%= link_to "Previous", events_path(@filter.to_params.merge(page: @filter.previous_page)),
+              data: { turbo_action: "replace" }, class: page_class %>
+      <% end %>
+      <% if @filter.next_page %>
+        <%= link_to "Next", events_path(@filter.to_params.merge(page: @filter.next_page)),
+              data: { turbo_action: "replace" }, class: page_class %>
+      <% end %>
+    </nav>
+  <% end %>
+</div>

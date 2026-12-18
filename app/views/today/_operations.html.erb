@@ -1,0 +1,86 @@
+<%# The coordinator's glance across the account: triage load, what needs a
+    host, and who's out today and tomorrow. split: spread the two cards
+    across two columns at lg (when this is the only section). %>
+<section aria-labelledby="operations-heading">
+  <h2 id="operations-heading" class="text-[13px] font-semibold text-slate-900 mb-3">Across the team</h2>
+
+  <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+    <%= link_to requests_path, class: "border border-slate-200 rounded-lg p-3 bg-white hover:bg-slate-50 active:bg-slate-100",
+          data: native_haptic_data(:selection) do %>
+      <p class="text-[11px] text-slate-400 truncate">Open requests</p>
+      <p class="text-[20px] font-semibold tabular-nums <%= operations.awaiting_assignment_count.positive? ? "text-slate-900" : "text-slate-400" %>">
+        <%= number_with_delimiter(operations.awaiting_assignment_count) %>
+      </p>
+    <% end %>
+    <div class="border border-slate-200 rounded-lg p-3 bg-white">
+      <p class="text-[11px] text-slate-400 truncate">Today</p>
+      <p class="text-[20px] font-semibold text-slate-900 tabular-nums"><%= operations.happening_today.size %></p>
+    </div>
+    <div class="border border-slate-200 rounded-lg p-3 bg-white">
+      <p class="text-[11px] text-slate-400 truncate">Tomorrow</p>
+      <p class="text-[20px] font-semibold text-slate-900 tabular-nums"><%= operations.happening_tomorrow.size %></p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 <%= "lg:grid-cols-2" if split %> items-start">
+    <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100">
+        <h3 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Needs a host</h3>
+        <%= link_to "Triage requests", requests_path, class: "#{btn_class(:text)} inline-flex items-center min-h-8" %>
+      </div>
+      <% if operations.needs_attention? %>
+        <div class="divide-y divide-slate-100">
+          <% operations.needing_hosts.each do |event| %>
+            <%= link_to event_path(event), class: "flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-slate-50 active:bg-slate-100" do %>
+              <div class="w-11 flex-none leading-tight">
+                <p class="text-[11px] font-medium text-slate-500 uppercase"><%= event.starts_at.strftime("%b") %></p>
+                <p class="text-[15px] font-semibold text-slate-900 tabular-nums"><%= event.starts_at.day %></p>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium text-slate-900 truncate"><%= event.title %></p>
+                <p class="text-[12px] text-slate-500 truncate mt-0.5">
+                  <% if event.unassigned? %>
+                    <%= agenda_day_label(event.starts_at.to_date, operations.today) %> | <%= event_time_window(event) %> | <%= event.city.presence || event.event_type.name %>
+                  <% else %>
+                    <%= number_with_delimiter(event.estimated_attendees) %> expected | hosted by <%= event_host_first_name(event) %>
+                  <% end %>
+                </p>
+              </div>
+              <% if event.unassigned? %>
+                <span class="flex-none text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Unassigned</span>
+              <% else %>
+                <span class="flex-none text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Needs a 2nd host</span>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+        <% hidden = operations.awaiting_assignment_count - operations.urgent_requests.size %>
+        <% if hidden.positive? %>
+          <%= link_to requests_path, class: "block px-4 py-2.5 border-t border-slate-100 text-[12px] text-slate-500 hover:bg-slate-50" do %>
+            <%= pluralize(hidden, "more request") %> on the Requests screen
+          <% end %>
+        <% end %>
+      <% else %>
+        <p class="px-4 py-6 text-center text-[13px] text-slate-400">Every upcoming event has a host.</p>
+      <% end %>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      <% [ [ "Today", operations.happening_today ], [ "Tomorrow", operations.happening_tomorrow ] ].each do |label, events| %>
+        <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100 <%= "border-t" if label == "Tomorrow" %>">
+          <h3 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Team <%= label.downcase %></h3>
+          <p class="text-[11px] text-slate-400"><%= pluralize(events.size, "event") %></p>
+        </div>
+        <% if events.any? %>
+          <div class="divide-y divide-slate-100">
+            <% events.each do |event| %>
+              <%= render "today/agenda_row", event: event, mine: false, finished: operations.finished?(event) %>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="px-4 py-4 text-[13px] text-slate-400">Nothing on the team calendar <%= label.downcase %>.</p>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</section>

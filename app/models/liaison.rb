@@ -159,6 +159,12 @@ class Liaison < ApplicationRecord
     end
   end
 
+  # Time off that hasn't ended yet, soonest first - the profile's "Time off"
+  # list (the scoring engine reads liaison_time_offs directly).
+  def upcoming_time_offs(reference_date: Date.current)
+    liaison_time_offs.where(ends_on: reference_date..).order(:starts_on)
+  end
+
   def upcoming_events(limit: 8, reference_date: Date.current)
     current_events.where("starts_at >= ?", reference_date.beginning_of_day).order(:starts_at).limit(limit)
   end

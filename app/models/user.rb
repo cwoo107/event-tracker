@@ -12,6 +12,9 @@ class User < ApplicationRecord
   end
 
   has_many :sessions, dependent: :destroy
+  # Phones/tablets the native app registered for push (Ruby Native's
+  # POST /native/push/devices - see config/initializers/ruby_native.rb).
+  has_many :push_devices, class_name: "ApplicationPushDevice", as: :owner, dependent: :destroy
   # One Liaison profile per account a user belongs to (Liaison already
   # belongs_to both :account and :user) - Current.liaison resolves the
   # one for whichever account is currently active.
@@ -30,8 +33,12 @@ class User < ApplicationRecord
   validates :email_address, presence: true, uniqueness: true
   validates :name, presence: true
 
-  # "Caleb B." style short form used in the nav header
+  # "Caleb B." style short form used in the nav header. A deleted member's
+  # anonymised name isn't a person's name, so it isn't abbreviated
+  # ("Former member", not "Former m.").
   def short_name
+    return name if name == UserDeletion::FORMER_MEMBER_NAME
+
     first, *rest = name.split
     [first, rest.last&.first&.+(".")].compact.join(" ")
   end

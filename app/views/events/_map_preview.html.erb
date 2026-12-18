@@ -1,0 +1,38 @@
+<%# The card a marker tap brings up over the bottom of the map in the app:
+    enough to tell which event it is, Directions, and the way into its own
+    screen. Lives in the "event_detail" frame, so its links that leave the
+    map say _top; the route line comes from the data holder, as on the
+    desktop panel (mapbox_controller.js). %>
+<div data-route-geometry="<%= event.trip.route_geojson.to_json %>" hidden></div>
+<% lead = event.lead_assignment %>
+<article class="bg-white rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(15,23,42,0.18)] overflow-hidden" aria-label="<%= event.title %>">
+  <div class="flex items-start gap-2">
+    <%= link_to event_path(event), data: { turbo_frame: "_top" }, class: "flex-1 min-w-0 pl-4 pt-3.5 pb-3 active:bg-slate-50" do %>
+      <div class="flex items-center gap-1.5">
+        <%= event_status_badge(event, class_name: "native:text-[12px]") %>
+        <p class="text-[13px] text-slate-500 truncate"><%= event.starts_at.strftime("%a, %b %-d") %> | <%= event_time_window(event) %></p>
+      </div>
+      <p class="mt-1 text-[17px] font-semibold leading-snug text-slate-900 line-clamp-2"><%= event.title %></p>
+      <p class="mt-0.5 text-[14px] text-slate-500 truncate">
+        <%= [ event.venue_name.presence || event.city,
+              (lead && "#{event_host_first_name(event)}#{" +#{event.active_assignments.size - 1}" if event.co_staffed?}"),
+              round_trip_drive_summary(event) ].compact_blank.join(" | ") %>
+      </p>
+    <% end %>
+    <%= link_to map_path, aria: { label: "Close" }, data: { turbo_frame: "event_detail", event_id: "", action: "click->selection#select" },
+          class: "flex-none w-11 h-11 mt-1 mr-1 flex items-center justify-center rounded-full text-slate-400 active:bg-slate-100" do %>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    <% end %>
+  </div>
+
+  <div class="flex gap-2 px-4 pb-4">
+    <% if event.latitude && event.longitude %>
+      <%= link_to directions_url(event), class: "#{btn_class(:cta)} flex-1 min-h-11 rounded-xl", data: native_haptic_data(:impact) do %>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 19-9-9 19-2-8-8-2z"/></svg>
+        Directions
+      <% end %>
+    <% end %>
+    <%= link_to "Details", event_path(event), data: { turbo_frame: "_top" },
+          class: "flex-1 flex items-center justify-center min-h-11 rounded-xl border border-slate-200 bg-white text-[15px] font-semibold text-brand-700 active:bg-slate-100" %>
+  </div>
+</article>

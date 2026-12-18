@@ -6,6 +6,8 @@ Rails.application.routes.draw do
   resource :session, only: [ :new, :create, :destroy ]
   resource :registration, only: [ :new, :create ]
   resources :passwords, param: :token, only: [ :new, :create, :edit, :update ]
+  resource :user_deletion, only: [ :new, :create ]
+  get "privacy", to: "pages#privacy", as: :privacy
 
   root "pages#home"
   get "map", to: "events#map", as: :map
@@ -20,6 +22,7 @@ Rails.application.routes.draw do
     end
     resources :hosts, only: [ :create, :update, :destroy ], module: :events
     resources :photos, only: [ :create, :destroy ], module: :events
+    resources :checklist_items, only: :update, module: :events
   end
 
   resource :settings, only: [ :edit, :update ]
@@ -43,6 +46,8 @@ Rails.application.routes.draw do
   get "calendar/:date", to: "calendar#day", as: :calendar_day, constraints: { date: /\d{4}-\d{2}-\d{2}/ }
   resources :external_calendar_events, only: :show
   get "requests", to: "requests#index", as: :requests
+  get "more", to: "more#show", as: :more
+  get "today", to: "today#show", as: :today
 
   # /health is the deep end-to-end check (database, cache, jobs) for the Better
   # Stack uptime monitor. Don't point deploy or proxy checks at it: a Redis or

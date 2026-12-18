@@ -1,5 +1,48 @@
 @import "tailwindcss";
 
+/*
+  `native:` styles apply only inside the Ruby Native mobile app (the shell
+  sets data-native-app on the page), e.g. `native:hidden`, `native:text-base`.
+  The reverse - hide in the app, keep in the DOM - is the gem's own
+  `native-hidden` class.
+*/
+@custom-variant native (&:where([data-native-app], [data-native-app] *));
+
+/*
+  --app-header-height is the vertical space the app chrome takes away from a
+  full-height screen (map, liaisons). On the web that's the 64px header. In
+  the app there's no web header, but the layout's `native-inset` body adds
+  spacers for the safe areas (status bar + native navbar on top, home
+  indicator + tab bar at the bottom), so those are what a full-height screen
+  must give back or the page scrolls by exactly that much.
+*/
+:root {
+  --app-header-height: 64px;
+}
+:root:where([data-native-app]) {
+  --app-header-height: calc(var(--ruby-native-safe-area-top, 0px) + var(--ruby-native-safe-area-bottom, 0px));
+}
+
+/*
+  A screen that fills whatever the chrome leaves. dvh rather than vh so the
+  page fits the visible area on mobile Safari while its toolbars are showing;
+  in the app (and on desktop) the two are the same.
+*/
+@utility h-app-screen {
+  height: calc(100dvh - var(--app-header-height));
+}
+
+/*
+  iOS zooms the whole page when a focused field's text is under 16px. The
+  shared field helpers already size up in the app; this unlayered rule (it
+  outranks every Tailwind utility layer) is the backstop for any field that
+  doesn't use them, so no screen can trigger the zoom. App only - the web
+  keeps the 13px shell type.
+*/
+[data-native-app] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+  font-size: 16px;
+}
+
 @theme {
   --color-brand-50: #f0f7f1;
   --color-brand-100: #dcebe0;

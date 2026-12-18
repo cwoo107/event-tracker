@@ -1,7 +1,13 @@
 <% content_for :title, "Calendar | USAN Event Liaison Tracker" %>
-<%= native_navbar_tag("Calendar") %>
+<%= native_navbar_tag("Calendar") do |navbar| %>
+  <%= navbar.button "New event on this day", icon: "plus", icons: { android: "add" }, click: "#calendar-new-event" %>
+<% end %>
 
-<div class="px-4 sm:px-6 py-6 sm:py-8">
+<div class="px-4 sm:px-6 py-4 sm:py-8">
+  <%= render "calendar/phone_month", calendar: @calendar, agenda: @agenda, today: @today, liaisons: @liaisons %>
+
+  <%# md and up: the full month grid with labelled bars. %>
+  <div class="hidden md:block">
   <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-1">
     <div class="flex items-center gap-3">
       <%= link_to calendar_path(year: @calendar.previous_month.year, month: @calendar.previous_month.month, **calendar_filter_params(@calendar)),
@@ -75,7 +81,7 @@
 
             <div class="relative pointer-events-none">
               <p class="text-[11px] mb-1">
-                <% if cell.date == Date.current %>
+                <% if cell.date == @today %>
                   <span class="inline-flex items-center justify-center w-5 h-5 -my-0.5 rounded-full bg-brand-700 text-white font-semibold"><%= cell.date.day %></span>
                 <% else %>
                   <span class="<%= cell.in_month ? 'text-slate-500' : 'text-slate-300' %>"><%= cell.date.day %></span>
@@ -96,6 +102,7 @@
         <% end %>
       <% end %>
     </div>
+  </div>
   </div>
 </div>
 

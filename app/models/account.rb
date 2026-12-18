@@ -40,6 +40,13 @@ class Account < ApplicationRecord
     EventType::DEFAULT_CATALOG.each { |name| event_types.find_or_create_by!(name: name) }
   end
 
+  # The triage queue: every event still waiting on a liaison. The Requests
+  # screen lists these and the app's Requests tab badges their count, so
+  # both read from here and can't disagree.
+  def events_awaiting_assignment
+    events.unassigned
+  end
+
   def office_latitude
     office_location&.y
   end

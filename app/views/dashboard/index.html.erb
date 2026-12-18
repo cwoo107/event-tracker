@@ -1,5 +1,11 @@
 <% content_for :title, "Dashboard | USAN Event Liaison Tracker" %>
-<%= native_navbar_tag("Dashboard") %>
+<% pdf_path = dashboard_path(@log.to_params.merge(format: :pdf)) %>
+<%# The app has no print dialog (a web view ignores window.print()), so its
+    navbar offers the PDF export - the same report - which opens in the
+    phone's viewer, where it can be printed or shared. %>
+<%= native_navbar_tag("Dashboard") do |navbar| %>
+  <%= navbar.button "Export PDF", icons: { ios: "arrow.down.doc", android: "picture_as_pdf" }, click: "#dashboard-export-pdf" %>
+<% end %>
 <%# Landscape for the wide log table; Tailwind has no utility for @page. %>
 <style media="print">@page { size: letter landscape; margin: 0.4in; }</style>
 
@@ -16,26 +22,32 @@
         <%= @log.filter_labels.values.join(" | ") %> | Generated <%= @log.generated_at.strftime("%b %-d, %Y, %H:%M") %>
       </p>
     </div>
-    <div class="flex items-center gap-2 print:hidden">
+    <div class="flex items-center gap-2 print:hidden native-hidden">
       <%= link_to "This week", "#operations", class: "text-[12px] font-medium text-brand-700 hover:text-brand-800 mr-1" %>
       <button type="button" data-controller="print" data-action="print#print" class="<%= dashboard_secondary_button_class %>">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
         Print
       </button>
-      <%= link_to dashboard_path(@log.to_params.merge(format: :pdf)), data: { turbo: false }, class: dashboard_secondary_button_class do %>
+      <%# The app downloads file links itself and opens them in QuickLook /
+          the PDF viewer; data-turbo="false" would keep it from seeing this
+          one. Turbo never visits a .pdf URL on the web either way. %>
+      <%= link_to pdf_path, id: "dashboard-export-pdf", data: ({ turbo: false } unless native_app?), class: dashboard_secondary_button_class do %>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
         Export PDF
       <% end %>
     </div>
   </div>
 
-  <%= form_with url: dashboard_path, method: :get, data: { controller: "auto-submit", turbo_action: "advance" },
+  <%# Each filter change is a new URL. On the web that's a history entry; in
+      the app it replaces this screen, or every tap would push another
+      Dashboard onto the stack. %>
+  <%= form_with url: dashboard_path, method: :get, data: { controller: "auto-submit", turbo_action: (native_app? ? "replace" : "advance") },
         class: "bg-white border border-slate-200 rounded-lg p-4 mb-6 space-y-3 print:hidden" do |f| %>
     <div class="flex flex-col lg:flex-row lg:items-center gap-3">
       <fieldset class="flex flex-wrap gap-1.5">
         <legend class="sr-only">Reporting period</legend>
         <% reporting_period_options.each do |value, label| %>
-          <label class="<%= event_filter_segment_class %>">
+          <label class="<%= event_filter_segment_class %> native:py-2.5 native:text-[14px]" <%= tag.attributes(data: native_haptic_data(:selection)) %>>
             <%= f.radio_button :range, value, checked: @log.period.preset == value, class: "sr-only", data: { action: "change->auto-submit#submit" } %>
             <%= label %>
           </label>
@@ -94,18 +106,19 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
+            <%# On a phone a long name is cut short so the counts beside it stay on screen. %>
             <% @log.host_rows.each do |row| %>
               <tr>
-                <td class="px-3 py-2">
+                <td class="px-3 py-2 whitespace-nowrap">
                   <% if row.liaison %>
                     <%= link_to liaison_path(row.liaison), class: "flex items-center gap-2 hover:text-brand-700" do %>
                       <span class="w-2 h-2 rounded-full flex-none" style="background: <%= row.color %>"></span>
-                      <%= row.name %>
+                      <span class="max-sm:max-w-32 max-sm:truncate"><%= row.name %></span>
                     <% end %>
                   <% else %>
                     <span class="flex items-center gap-2">
                       <span class="w-2 h-2 rounded-full flex-none" style="background: <%= row.color %>"></span>
-                      <%= row.name %>
+                      <span class="max-sm:max-w-32 max-sm:truncate"><%= row.name %></span>
                     </span>
                   <% end %>
                 </td>
@@ -304,7 +317,7 @@
       <% upcoming = @report.upcoming_events.to_a %>
       <div class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
         <% upcoming.each do |event| %>
-          <%= link_to event_path(event), class: "flex items-center justify-between px-4 py-2.5 hover:bg-slate-50" do %>
+          <%= link_to event_path(event), class: "flex items-center justify-between gap-3 px-4 py-2.5 max-md:py-3 hover:bg-slate-50 active:bg-slate-100" do %>
             <div>
               <p class="text-[13px] font-medium text-slate-900"><%= event.title %></p>
               <p class="text-[11px] text-slate-500"><%= event.city %> | <%= event.starts_at.strftime("%a, %b %-d") %></p>

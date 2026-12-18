@@ -14,12 +14,12 @@
      class="relative">
   <div>
     <label class="<%= form_label_class %>">Address</label>
-    <%= text_field_tag name_for.call(:address), address, autocomplete: "off",
+    <%= text_field_tag name_for.call(:address), address, autocomplete: "off", autocapitalize: "words",
           data: { location_picker_target: "query", action: "input->location-picker#search" },
           class: form_field_class, placeholder: address_placeholder %>
     <div data-location-picker-target="suggestions"
-         class="hidden absolute z-10 mt-1 w-full bg-white border border-slate-200 rounded-md shadow-lg max-h-56 overflow-auto"></div>
-    <p class="text-[12px] text-slate-400 mt-1">Start typing and pick a suggestion to fill in the fields below.</p>
+         class="hidden absolute z-10 mt-1 w-full bg-white border border-slate-200 rounded-md shadow-lg max-h-56 overflow-auto native:max-h-80 native:rounded-xl overscroll-contain"></div>
+    <p class="text-[12px] native:text-[13px] text-slate-400 mt-1">Start typing and pick a suggestion to fill in the fields below.</p>
   </div>
 
   <div class="grid grid-cols-2 <%= "sm:grid-cols-3" if show_county %> gap-4 mt-4">

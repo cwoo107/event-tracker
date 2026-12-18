@@ -1,11 +1,13 @@
-<div class="p-6 max-w-lg">
-  <h1 class="text-lg font-semibold text-slate-900 mb-1">
+<%# In the app the navbar carries the title and the Save button (it clicks
+    the hidden submit below), and the modal's close button replaces Cancel. %>
+<div class="p-4 sm:p-6 max-w-lg">
+  <h1 class="text-lg font-semibold text-slate-900 mb-1 native:hidden">
     <%= liaison.persisted? ? "Edit liaison" : "New liaison" %>
   </h1>
   <% if liaison.persisted? && !Current.admin? %>
     <p class="text-[13px] text-slate-500 mb-6">Region, home city, skills, and color are yours to update; ask an admin for anything else.</p>
   <% else %>
-    <div class="mb-6"></div>
+    <div class="mb-6 native:mb-2"></div>
   <% end %>
 
   <%= form_with model: liaison, url: url, method: http_method, class: "space-y-6" do |f| %>
@@ -23,41 +25,46 @@
     <%= f.fields_for :user do |uf| %>
       <div>
         <%= uf.label :name, class: form_label_class %>
-        <%= uf.text_field :name, class: form_field_class %>
+        <%= uf.text_field :name, class: form_field_class, autocomplete: "off", autocapitalize: "words", enterkeyhint: "next" %>
       </div>
       <div>
         <%= uf.label :email_address, "Email", class: form_label_class %>
-        <%= uf.email_field :email_address, class: form_field_class %>
+        <%= uf.email_field :email_address, class: form_field_class, autocomplete: "off", inputmode: "email", enterkeyhint: "next" %>
       </div>
     <% end %>
 
     <div>
+      <%= f.label :region, class: form_label_class %>
+      <%= f.select :region, Liaison::REGIONS, { include_blank: "No home region" }, class: form_field_class %>
+    </div>
+
+    <div>
       <%= f.label :home_city, class: form_label_class %>
-      <%= f.text_field :home_city, class: form_field_class %>
+      <%= f.text_field :home_city, class: form_field_class, autocomplete: "off", autocapitalize: "words", enterkeyhint: "next" %>
     </div>
 
     <div>
       <%= f.label :skills_text, "Skills", class: form_label_class %>
-      <%= f.text_field :skills_text, class: form_field_class, placeholder: "Spanish bilingual, CDL-certified rig" %>
+      <%= f.text_field :skills_text, class: form_field_class, placeholder: "Spanish bilingual, CDL-certified rig", enterkeyhint: "done" %>
       <p class="text-[12px] text-slate-400 mt-1">Comma-separated.</p>
     </div>
 
     <div>
       <%= f.label :color, class: form_label_class %>
-      <%= f.color_field :color, class: "h-9 w-16 border border-slate-200 rounded-md cursor-pointer" %>
+      <%= f.color_field :color, class: "h-9 w-16 native:h-11 native:w-20 border border-slate-200 rounded-md cursor-pointer" %>
     </div>
 
     <% if Current.admin? %>
-      <label class="flex items-center gap-2 text-[13px] text-slate-700">
-        <%= f.check_box :active, class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30" %>
+      <label class="flex items-center gap-2 text-[13px] native:text-[15px] native:min-h-11 text-slate-700">
+        <%= f.check_box :active, class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30 native:size-5", data: native_haptic_data(:selection) %>
         Active (eligible for new assignments)
       </label>
     <% end %>
 
-    <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+    <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 native-hidden">
       <%= link_to "Cancel", (liaison.persisted? ? liaison_path(liaison) : liaisons_path),
             class: "text-[13px] font-medium text-slate-500 hover:text-slate-700" %>
-      <%= f.submit (liaison.persisted? ? "Save changes" : "Create liaison"),
+      <%= f.submit (liaison.persisted? ? "Save changes" : "Create liaison"), id: "liaison-submit",
             class: "bg-brand-700 hover:bg-brand-800 text-white text-[13px] font-semibold px-4 py-2.5 rounded-md cursor-pointer border-0" %>
     </div>
   <% end %>

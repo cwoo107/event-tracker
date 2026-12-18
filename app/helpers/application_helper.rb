@@ -36,7 +36,7 @@ module ApplicationHelper
   # have to stay in sync.
   def location_field_class
     "w-full px-3 py-2 text-[13px] rounded-md border border-slate-200 focus:outline-none " \
-      "focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600"
+      "focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 native:py-2.5 native:text-base"
   end
 
   def location_field_style(value)

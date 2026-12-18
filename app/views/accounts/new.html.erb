@@ -1,23 +1,27 @@
-<% content_for :title, "Create a new account | USAN Event Liaison Tracker" %>
+<% content_for :title, "Create a new organization | USAN Event Liaison Tracker" %>
+<%= native_form_tag %>
+<%= native_navbar_tag("New organization") %>
 
-<div class="max-w-sm mx-auto px-6 py-10 sm:py-16">
-  <h1 class="text-xl font-semibold text-slate-900 mb-1">Create a new account</h1>
-  <p class="text-[13px] text-slate-500 mb-6">
-    You'll be an admin here, separate from your other accounts. You can switch between them anytime from the menu.
+<div class="max-w-sm mx-auto px-6 py-10 sm:py-16 native:py-6">
+  <h1 class="text-xl font-semibold text-slate-900 mb-1 native:hidden">Create a new organization</h1>
+  <p class="text-[13px] native:text-[15px] text-slate-500 mb-6">
+    You'll be an admin here, separate from your other organizations. You can switch between them anytime from
+    <%= native_app? ? "More" : "the menu" %>.
   </p>
 
   <%= form_with model: @account, url: accounts_path, class: "space-y-4" do |f| %>
     <% if @account.errors.any? %>
-      <p class="text-[13px] text-rose-600"><%= @account.errors.full_messages.to_sentence %></p>
+      <p role="alert" class="text-[13px] native:text-[15px] text-rose-600"><%= @account.errors.full_messages.to_sentence %></p>
     <% end %>
     <div>
       <%= f.label :name, "Organization name", class: form_label_class %>
-      <%= f.text_field :name, required: true, autofocus: true, class: form_field_class %>
+      <%= f.text_field :name, required: true, autofocus: true, autocomplete: "organization", autocapitalize: "words",
+            enterkeyhint: "done", class: form_field_class %>
     </div>
 
-    <%= f.submit "Create account",
-          class: "w-full bg-brand-700 hover:bg-brand-800 text-white text-[13px] font-semibold px-4 py-2.5 rounded-md cursor-pointer border-0" %>
+    <%= f.submit "Create organization", data: { turbo_submits_with: "Creating..." }, class: "w-full #{btn_class(:primary)}" %>
   <% end %>
 
-  <%= link_to "Cancel", root_path, class: "block text-center text-[12px] text-slate-500 hover:text-slate-700 mt-4" %>
+  <%= link_to "Cancel", root_path,
+        class: "native-hidden block text-center text-[12px] text-slate-500 hover:text-slate-700 mt-4" %>
 </div>

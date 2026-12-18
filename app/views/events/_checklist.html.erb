@@ -1,0 +1,45 @@
+<%#
+  The materials checklist on the event screen in the app: one full-width
+  row per item, tapped to tick it off as it's packed or handed out.
+  Each row is its own little form (Events::ChecklistItemsController),
+  which answers with a Turbo Stream replacing this element by its id, so
+  keep the id on the outermost tag. Preload event_material_items:
+  :material_item.
+%>
+<% items = event.event_material_items.sort_by { |item| item.material_item.name.downcase } %>
+<% progress = ChecklistProgress.for(event) %>
+<div id="<%= dom_id(event, :checklist) %>">
+  <div class="px-4 pt-3.5 pb-3 border-b border-slate-100">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <p class="text-[14px] text-slate-600">
+        <%= progress.complete? ? "Everything's ticked off" : "Tap an item as it's packed" %>
+      </p>
+      <p class="text-[14px] font-semibold tabular-nums <%= progress.complete? ? "text-brand-700" : "text-slate-500" %>">
+        <%= progress.checked %> of <%= progress.total %>
+      </p>
+    </div>
+    <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden" role="progressbar"
+         aria-valuemin="0" aria-valuemax="<%= progress.total %>" aria-valuenow="<%= progress.checked %>" aria-label="Materials ticked off">
+      <div class="h-full bg-brand-600 rounded-full" style="width: <%= progress.percent %>%"></div>
+    </div>
+  </div>
+
+  <ul class="divide-y divide-slate-100">
+    <% items.each do |item| %>
+      <li>
+        <%= button_to event_checklist_item_path(event, item), method: :patch, params: { checked: !item.checked? },
+              form: { class: "contents" }, role: "checkbox", aria: { checked: item.checked? },
+              data: native_haptic_data(:selection),
+              class: "w-full flex items-center gap-3 px-4 min-h-14 py-2 text-left bg-transparent border-0 cursor-pointer active:bg-slate-100" do %>
+          <span class="flex-none w-7 h-7 rounded-full flex items-center justify-center border-2 <%= item.checked? ? "bg-brand-700 border-brand-700 text-white" : "border-slate-300 bg-white" %>">
+            <% if item.checked? %>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <% end %>
+          </span>
+          <span class="flex-1 min-w-0 text-[16px] <%= item.checked? ? "text-slate-400 line-through decoration-slate-300" : "text-slate-900" %>"><%= item.material_item.name %></span>
+          <span class="flex-none text-[14px] text-slate-400 tabular-nums">&times;<%= item.quantity %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

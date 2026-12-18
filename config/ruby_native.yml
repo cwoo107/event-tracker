@@ -1,161 +1,167 @@
-# Ruby Native reads this file on launch to configure the native app.
-# Edit and relaunch the native app to see changes.
+# The native app (iOS + Android) is a Ruby Native shell around this Rails
+# app. The app fetches this file as JSON from /native/config.json on every
+# launch, so changes here reach people on their next start without a new
+# build. Validate with `bundle exec ruby_native check`.
+#
+# Everything the app shows is our own server-rendered HTML; this file only
+# configures the native chrome around it. Per-page chrome (navbar titles and
+# buttons, toasts, badges, presentation) comes from the view helpers - see
+# app/views/layouts/application.html.erb and NativeShellHelper.
 
-# Configure how the app launches and navigates between pages.
-# https://rubynative.com/docs/advanced-mode
 app:
-  # Navigation mode. Options:
-  #   normal   - no screen transitions (default)
-  #   advanced - Hotwire Native navigator with native transitions
+  name: USAN Events
+
+  # Advanced Mode: Hotwire Native navigation, so pages push and pop with
+  # native transitions, swipe back works, and any URL ending in /new or /edit
+  # slides up as a modal.
+  # https://rubynative.com/docs/advanced-mode
   mode: advanced
 
-  # First URL shown when the app launches.
-  # Default: the first tab's path.
-  # entry_path: /inbox
+  # No entry_path: the app opens on the first tab (Today). A signed-out user
+  # is redirected from there to sign in - never to the marketing home page.
 
-# Configure the app's colors, theme, and orientation.
 # https://rubynative.com/docs/appearance
 appearance:
-  # Color of interactive elements (links, buttons, tab selection).
-  # Accepts a hex string, or { light:, dark: } for dark mode support.
+  # brand-700: selected tab, links, and tinted controls.
   tint_color: "#1f4d2b"
 
-  # Color shown briefly during launch and as the safe-area fill.
-  # Accepts a hex string, or { light:, dark: } for dark mode support.
-  background_color: "#FFFFFF"
+  # slate-50, the body canvas, so view transitions, safe areas and
+  # overscroll never flash a different color than the page.
+  background_color: "#f8fafc"
 
-  # Light/dark theme. Options:
-  #   auto  - follows system setting (default)
-  #   light - force light mode
-  #   dark  - force dark mode
-  # theme: auto
+  # The web app has no dark styles, so the shell must not go dark around it.
+  theme: light
 
-  # Enable device rotation.
-  # Default: false (portrait-only).
-  # landscape: true
+  # Android draws a close button on modals and iOS doesn't. Show it on both:
+  # our modals are forms (new event, edit liaison, settings), and an explicit
+  # way out reads better than relying on swipe-down alone. The sign-in modal
+  # opts out per page (it can't be dismissed).
+  modal_dismiss_button: true
 
-  # Brand the navigation bar across the whole app: a centered logo in place of
-  # the page title, plus your own bar colors.
-  # https://rubynative.com/docs/appearance#navbar-branding
+  # Bar colors only, no logo: every screen sets its own title with
+  # native_navbar_tag, and a centered logo would replace those titles.
+  # On iOS the bars are Liquid Glass; these colors tint the navbar there.
   navbar:
-    # No logo for now - each screen sets its own title via native_navbar_tag,
-    # so a centered logo here would blank those out. Just brand the bar colors.
     background_color: "#FFFFFF"
     foreground_color: "#0f2818"
     status_bar: dark
 
-  # On Android, the bars are a neutral gray, light or dark to match the theme,
-  # with tint_color on the selected tab, matching iOS. Override either bar
-  # here; iOS keeps the system Liquid Glass bars. (The floating action button
-  # is colored per page from native_fab_tag instead.)
+  # Android's default bars are a neutral gray one step off the page. White
+  # bars match the web app's header and cards; the selected tab keeps the
+  # brand tint_color.
   # https://rubynative.com/docs/appearance#android-chrome-colors
-  # android:
-  #   navbar:
-  #     # Each accepts a hex string, or { light:, dark: } for dark mode support.
-  #     background_color: "#1E293B"
-  #     # Title and icon color. Defaults to black or white, picked for contrast.
-  #     foreground_color: "#FFFFFF"
-  #   tab_bar:
-  #     background_color: "#1E293B"
-  #     # Icon and label color. Defaults to the theme's, with tint_color on the
-  #     # selected tab. Set this and unselected tabs dim to 60% of it.
-  #     foreground_color: "#FFFFFF"
+  android:
+    navbar:
+      background_color: "#FFFFFF"
+      foreground_color: "#0f2818"
+    tab_bar:
+      background_color: "#FFFFFF"
 
-  # Show a launch splash while the first screen loads. It holds your launch icon
-  # and background_color in frame, with a spinner, until the web content paints.
-  # Off by default; set enabled: true to turn it on.
+  # iOS holds the launch screen with a spinner until the first page paints.
+  # (Its background color is set in the Ruby Native dashboard, not here.)
   # https://rubynative.com/docs/appearance#splash-screen
-  # splash:
-  #   enabled: true
-  #
-  #   # Spinner color. Accepts a hex string, or { light:, dark: } for dark mode.
-  #   # Defaults to a contrast-aware pick from your background_color.
-  #   spinner_color: "#007AFF"
-  #
-  #   # Status bar content over the splash. Options: light (white) or dark.
-  #   # Defaults to a contrast-aware pick from your background_color.
-  #   status_bar: dark
+  splash:
+    enabled: true
+    spinner_color: "#1f4d2b"
+    status_bar: dark
 
-# Configure the native tab bar on the bottom of the screen.
+# Titles come from config/locales/en.yml (ruby_native.tabs.<key>.title);
+# `title:` here is the fallback. Icons are SF Symbols on iOS and Material
+# Symbols on Android, outline style (the selected tab fills automatically).
 # https://rubynative.com/docs/tabs
+#
+# Tab routing: a GET link to a path a tab claims switches to that tab;
+# anything unclaimed pushes inside the current tab. Events themselves
+# (/events/123) are deliberately unclaimed: they're opened from Today,
+# Calendar and Requests as well as the map, and should push in place so Back
+# returns to wherever they were opened from.
 tabs:
-  # Icons are SF Symbols on iOS and Material Icons on Android.
-  # https://rubynative.com/docs/icons
-  - title: Map
+  - key: today
+    title: Today
+    path: /today
+    icons:
+      ios: sun.max
+      android: wb_sunny
+
+  - key: events
+    title: Events
     path: /map
     icon: map
-  - title: Dashboard
-    path: /dashboard
-    icon: chart.bar
-  - title: Calendar
+
+  - key: calendar
+    title: Calendar
     path: /calendar
-    icon: calendar
-  - title: Requests
+    icons:
+      ios: calendar
+      android: calendar_month
+
+  # Badged with the count of events awaiting assignment (NativeShellHelper).
+  - key: requests
+    title: Requests
     path: /requests
-    icon: tray
-  - title: Liaisons
-    path: /liaisons
-    icon: person.2
+    icons:
+      ios: tray
+      android: inbox
+    badge: true
 
-  # Per-tab options (add to any tab above):
-  #
-  #   # Localize this tab's title. Put the copy in your app's own locale files
-  #   # under `ruby_native.tabs.<key>.title`, the same way the error screen uses
-  #   # `ruby_native.errors.*`, and the device's language picks the translation:
-  #   #
-  #   #   # config/locales/it.yml
-  #   #   it:
-  #   #     ruby_native:
-  #   #       tabs:
-  #   #         home:
-  #   #           title: Casa
-  #   #
-  #   # `title:` above stays the fallback for a language you have not
-  #   # translated. Once every tab has a key you can drop `title:` entirely and
-  #   # keep all of your copy in the locale files.
-  #   # https://rubynative.com/docs/tabs#localization
-  #   key: home
-  #
-  #   # Load this tab on launch instead of lazily.
-  #   # Default: false.
-  #   eager: true
-  #
-  #   # Show a search field in the navigation bar.
-  #   # Default: false.
-  #   search: true
-  #
-  #   # Allow this tab to show a notification badge.
-  #   # Default: false.
-  #   badge: true
-  #
-  #   # Routes that switch to this tab. Options:
-  #   #   false           - never auto-switch
-  #   #   [/orders/, /a/] - switch when visiting these path prefixes
-  #   # Default: routes matching the tab's path prefix.
-  #   auto_route: [/orders/]
+  # Everything the web nav offers beyond the four tabs. These sections only
+  # live under More, so links to them from other tabs switch here. /privacy
+  # and /user_deletion are left unclaimed: they're also reached from the
+  # signed-out screens, which have no tab bar to switch to.
+  - key: more
+    title: More
+    path: /more
+    icons:
+      ios: ellipsis.circle
+      android: more_horiz
+    auto_route:
+      - /more
+      - /liaisons
+      - /dashboard
+      - /settings
+      - /account_users
 
-# Link your domain to the app to share passwords from your site. Also,
-# tapping a link to your site opens in the app instead of the browser.
+# The native error screen. Copy lives in config/locales/en.yml under
+# ruby_native.errors.
+# https://rubynative.com/docs/error-screen
+errors:
+  offline:
+    icons:
+      ios: wifi.slash
+      android: wifi_off
+  generic:
+    icons:
+      ios: exclamationmark.triangle
+      android: error_outline
+
+# Linked domains (universal links + shared web credentials) and the app ID
+# are deliberately not set yet: the company Ruby Native account isn't
+# connected, and the bundle ID / package name / team ID / signing
+# fingerprint come from that account and the store listings. Fill these in
+# once it is - `ruby_native deploy` writes the app_id itself.
 # https://rubynative.com/docs/linked-domains
 # ios:
-#   bundle_id: com.example.myapp
-#   team_id: ABCD123456
+#   bundle_id:
+#   team_id:
 # android:
-#   package: com.example.myapp
-#   # Play Console -> Setup -> App integrity -> App signing key certificate.
-#   cert_fingerprint: "AA:BB:CC:..."
+#   package:
+#   cert_fingerprint:
+# ruby_native:
+#   app_id:
 
-# Link only these path prefixes instead of the whole domain. Links outside
-# them keep opening in the browser. Applies to iOS on your next deploy and
-# to Android on your next build.
-# linked_paths:
-#   - /pair/
-
-# Enable OAuth. Each path triggers a native ASWebAuthenticationSession
-# on iOS instead of an in-app web view. List only the authorize path for each
-# provider, not its callback; the callback is handled automatically.
-# https://rubynative.com/docs/oauth
-# auth:
-#   oauth_paths:
-#     - /auth/google
-#     - /auth/github
+# Android push (Firebase Cloud Messaging). The four values come from the
+# Firebase project's google-services.json and aren't secrets; they're read
+# from the environment so turning Android push on is a Hatchbox change, not
+# a new build. Absent until all four are set. When the
+# linked-domain `android:` block above is filled in, merge `firebase:` into
+# it rather than keeping two `android:` keys.
+# https://rubynative.com/docs/android/push-notifications
+<% firebase = ENV.values_at("FIREBASE_ANDROID_APP_ID", "FIREBASE_ANDROID_API_KEY", "FCM_PROJECT_ID", "FIREBASE_SENDER_ID") %>
+<% if firebase.all?(&:present?) %>
+android:
+  firebase:
+    app_id: <%= firebase[0].dump %>     # client > client_info > mobilesdk_app_id
+    api_key: <%= firebase[1].dump %>    # client > api_key > current_key
+    project_id: <%= firebase[2].dump %> # project_info > project_id
+    sender_id: <%= firebase[3].dump %>  # project_info > project_number
+<% end %>

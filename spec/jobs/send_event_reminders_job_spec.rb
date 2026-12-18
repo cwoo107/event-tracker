@@ -19,6 +19,16 @@ RSpec.describe SendEventRemindersJob, type: :job do
     expect(tomorrow_assignment.reload.reminder_sent_at).to be_present
   end
 
+  it "pushes the reminder to the host's devices too, once", :push_configured do
+    assignment = assignment_for(1.day.from_now.change(hour: 10))
+    device = create(:push_device, owner: assignment.user)
+
+    expect { described_class.perform_now }
+      .to push_job_matching(device, title: "Tomorrow: #{assignment.event.title}")
+
+    expect { described_class.perform_now }.not_to have_enqueued_job(ApplicationPushNotificationJob)
+  end
+
   it "does not re-send a reminder that already went out" do
     assignment = assignment_for(1.day.from_now.change(hour: 10))
     assignment.update!(reminder_sent_at: 1.hour.ago)

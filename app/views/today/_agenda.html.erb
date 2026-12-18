@@ -1,0 +1,21 @@
+<%# A titled card of the host's own events grouped by day (HostSchedule::Day).
+    day_headers: false for a single day the title already names. %>
+<% day_headers = local_assigns.fetch(:day_headers, true) %>
+<div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+  <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100">
+    <h3 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500"><%= title %></h3>
+    <p class="text-[11px] text-slate-400"><%= pluralize(days.sum { |day| day.events.size }, "event") %></p>
+  </div>
+  <% days.each do |day| %>
+    <% if day_headers %>
+      <p class="px-4 py-1.5 bg-slate-50 border-b border-slate-100 text-[11px] font-medium text-slate-500">
+        <%= agenda_day_label(day.date, schedule.today) %>
+      </p>
+    <% end %>
+    <div class="divide-y divide-slate-100 border-b border-slate-100 last:border-b-0">
+      <% day.events.each do |event| %>
+        <%= render "today/agenda_row", event: event, mine: true, finished: schedule.finished?(event) %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

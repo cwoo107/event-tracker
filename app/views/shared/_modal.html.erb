@@ -8,7 +8,15 @@
 
   Below md it's a sheet pinned to the bottom of the screen (up to 92% of
   the height, scrolling inside); at md+ a centered 672px panel.
+
+  Not rendered in the app, on purpose: with no "modal" frame on the page,
+  Turbo treats a data-turbo-frame="modal" link as an ordinary visit, so
+  the app navigates natively instead - an event pushes its own screen,
+  /events/new slides up as a native modal, and a Google Calendar item
+  opens as a page (external_calendar_events/show) rather than a web sheet
+  inside a native screen.
 %>
+<% unless native_app? %>
 <dialog data-controller="modal"
         data-action="click->modal#backdropClose turbo:frame-load->modal#open turbo:frame-missing->modal#frameMissing turbo:before-cache@document->modal#beforeCache"
         aria-modal="true" aria-labelledby="modal_title"
@@ -17,7 +25,8 @@
                md:m-auto md:max-w-2xl md:rounded-lg
                backdrop:bg-slate-900/40">
   <div data-modal-target="panel"
-       class="max-h-[92dvh] md:max-h-[88vh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+       class="max-h-[92dvh] md:max-h-[88vh] overflow-y-auto overscroll-contain pb-[var(--ruby-native-safe-area-bottom)]">
     <%= turbo_frame_tag "modal", data: { modal_target: "frame" } %>
   </div>
 </dialog>
+<% end %>

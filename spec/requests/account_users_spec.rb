@@ -8,6 +8,19 @@ RSpec.describe "Account users", type: :request do
     account_user_path(AccountMembership.find_by(user: user, account: in_account))
   end
 
+  describe "in the app" do
+    it "titles the navbar, marks the page as a form page, and hides the web heading" do
+      sign_in_as(admin)
+
+      get account_users_path, headers: { "User-Agent" => "Ruby Native iOS/1.0/1 iOS/26.0/23A RubyNative/0.21.4" }
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("[data-native-navbar='Account settings']")).to be_present
+      expect(page.at_css("[data-native-form]")).to be_present
+      expect(page.at_css("h1")["class"]).to include("native:hidden")
+    end
+  end
+
   describe "authorization" do
     it "blocks a non-admin from the index" do
       coordinator = create(:user)

@@ -1,0 +1,43 @@
+<%#
+  The Events tab's root in the app: the map, full screen under the native
+  bars, with Map | List segments (List is GET /events) and filter chips
+  floating along the top. Tapping a marker loads a preview card at the
+  bottom (the "event_detail" frame, answered by EventsController#show),
+  whose Details button pushes the event's own screen.
+
+  Pull-to-refresh is off here: on a map, a downward drag is a pan.
+%>
+<% content_for :title, "Map | USAN Event Liaison Tracker" %>
+<%= native_navbar_tag("Events", pull_to_refresh: false) do |navbar| %>
+  <%= navbar.segment "Map", href: map_path, selected: true %>
+  <%= navbar.segment "List", href: events_path(@filter.shared_params) %>
+  <%= navbar.button "New event request", icon: "plus", icons: { android: "add" }, href: new_event_path %>
+<% end %>
+
+<div class="relative h-app-screen overflow-hidden bg-[#eef2ef]" data-controller="selection">
+  <%= render "events/map_canvas" %>
+
+  <%# Filters only redraw the markers (the "sidebar_lists" frame holds their data and the count, first so it never scrolls out of view), so the map never reloads. %>
+  <%= form_with url: map_path, method: :get, data: { turbo_frame: "sidebar_lists", controller: "auto-submit" },
+        class: "absolute inset-x-0 top-0 z-10 pointer-events-none" do |f| %>
+    <div class="flex items-center gap-2 overflow-x-auto px-3 pt-3 pb-2 pointer-events-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <%= turbo_frame_tag "sidebar_lists", class: "flex-none block" do %>
+        <% map_events = @unassigned_events + @assigned_events + @completed_events %>
+        <div data-map-events="<%= events_for_map(map_events).to_json %>" hidden></div>
+        <p class="h-10 flex items-center px-3 rounded-full bg-slate-900/70 text-white text-[14px] font-medium tabular-nums" aria-live="polite">
+          <%= pluralize(map_events.size, "event") %>
+        </p>
+      <% end %>
+      <%= render "events/filter_chip", f: f, field: :liaison, label: "Liaison", default: "all",
+            options: liaison_filter_options(@filter) %>
+      <%= render "events/filter_chip", f: f, field: :type, label: "Event type", default: "all",
+            options: options_for_select(event_type_filter_options.map(&:reverse), @filter.type) %>
+    </div>
+  <% end %>
+
+  <%= turbo_frame_tag "event_detail", class: "absolute inset-x-3 bottom-3 z-10 block" do %>
+    <% if @selected_event %>
+      <%= render "events/map_preview", event: @selected_event %>
+    <% end %>
+  <% end %>
+</div>

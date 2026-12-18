@@ -1,0 +1,32 @@
+<%# The frame every signed-out screen shares (sign in, sign up, forgot and
+    reset password): brand, title, inline flash, the form, then the links
+    between screens. In the app this is the first thing anyone sees and
+    there's no tab bar yet, so the frame fills the screen and pins those
+    links to the bottom, like a native sign-in screen. Notices toast in the
+    app instead of showing inline; alerts stay next to the form they're
+    about. Views pass their bottom links with content_for :auth_footer. %>
+<div class="max-w-sm mx-auto px-6 py-10 sm:py-16 native:py-8 native:flex native:flex-col native:min-h-[calc(100dvh-var(--app-header-height))]">
+  <div class="flex items-center gap-3 mb-8 native:mb-10">
+    <%= image_tag "811 Icon - Right.jpg", alt: "811 Know what's below. Call before you dig.",
+          class: "w-24 native:w-28 h-auto mix-blend-multiply" %>
+    <div class="h-8 w-px bg-slate-200" aria-hidden="true"></div>
+    <div class="leading-tight min-w-0">
+      <p class="text-sm font-semibold text-slate-900">Event tracker</p>
+      <p class="text-[11px] native:text-[12px] text-slate-500">USAN Marketing &amp; Education</p>
+    </div>
+  </div>
+
+  <h1 class="text-xl native:text-[26px] font-semibold native:font-bold native:tracking-tight text-slate-900 mb-1"><%= title %></h1>
+  <p class="text-[13px] native:text-[15px] text-slate-500 mb-6"><%= subtitle %></p>
+
+  <%= flash_banner(:alert, class_name: "mb-5") %>
+  <%= flash_banner(:notice, class_name: "mb-5") unless native_app? %>
+
+  <%= yield %>
+
+  <% if content_for?(:auth_footer) %>
+    <div class="mt-6 native:mt-auto native:pt-10 flex flex-col items-center gap-1 text-[12px] native:text-[14px] text-slate-500">
+      <%= yield :auth_footer %>
+    </div>
+  <% end %>
+</div>

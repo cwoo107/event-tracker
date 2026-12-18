@@ -1,0 +1,268 @@
+<% content_for :title, "Privacy policy | USAN Event Liaison Tracker" %>
+<%= native_navbar_tag("Privacy policy") %>
+
+<% sections = {
+     "who-we-are" => "Who we are",
+     "what-we-collect" => "What we collect",
+     "how-we-use-it" => "How we use it",
+     "who-we-share-it-with" => "Who we share it with",
+     "how-long-we-keep-it" => "How long we keep it",
+     "delete-your-account" => "Delete your account",
+     "your-choices" => "Your choices",
+     "security" => "Security",
+     "children" => "Children",
+     "changes" => "Changes to this policy",
+     "contact" => "Contact"
+   } %>
+
+<% unless authenticated? %>
+  <header class="native:hidden bg-white border-b border-slate-200">
+    <div class="px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <%= link_to root_path, class: "flex items-center gap-2.5 min-w-0" do %>
+        <%= image_tag "811 Icon - Right.jpg", class: "w-14 h-auto shrink-0", alt: "USAN" %>
+        <span class="text-[13px] font-semibold text-slate-900 truncate">Event Liaison Tracker</span>
+      <% end %>
+      <%= link_to "Sign in", new_session_path, class: "text-[13px] font-medium text-slate-600 hover:text-slate-900 shrink-0" %>
+    </div>
+  </header>
+<% end %>
+
+<div class="px-4 sm:px-6 py-6 sm:py-8">
+  <div class="native:hidden">
+    <h1 class="text-xl font-semibold text-slate-900">Privacy policy</h1>
+    <p class="mt-1 text-[13px] text-slate-500">Last updated <%= @policy.last_updated.strftime("%B %-d, %Y") %></p>
+  </div>
+  <p class="hidden native:block text-[13px] text-slate-500">Last updated <%= @policy.last_updated.strftime("%B %-d, %Y") %></p>
+
+  <div class="mt-6 lg:grid lg:grid-cols-12 lg:gap-16">
+    <nav class="hidden lg:block lg:col-span-3" aria-label="On this page">
+      <div class="sticky top-8">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-3">On this page</p>
+        <ol class="space-y-1.5 border-l border-slate-200 text-[13px]">
+          <% sections.each do |id, title| %>
+            <li><a href="#<%= id %>" class="-ml-px block border-l-2 border-transparent pl-4 text-slate-500 hover:border-brand-600 hover:text-slate-900"><%= title %></a></li>
+          <% end %>
+        </ol>
+      </div>
+    </nav>
+
+    <article class="lg:col-span-8 max-w-[68ch] text-[15px] leading-relaxed text-slate-700
+                    [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-slate-900 [&_h2]:mb-3 [&_h2]:scroll-mt-24
+                    [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:text-slate-900 [&_h3]:mt-5 [&_h3]:mb-1
+                    [&_p+p]:mt-3 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:mt-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5
+                    [&_a]:text-brand-700 [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-2
+                    [&_section+section]:mt-10 [&_section+section]:pt-10 [&_section+section]:border-t [&_section+section]:border-slate-200">
+      <section id="who-we-are">
+        <h2><%= sections["who-we-are"] %></h2>
+        <p>
+          USAN Event Liaison Tracker (&ldquo;the service&rdquo;) is a scheduling tool for 811 safety outreach: organizations use it
+          to take in requests for community events, assign field liaisons to host them, and track the work through to completion.
+          It runs on the web and as an app for iPhone and Android. The service is operated by <%= @policy.operator %>
+          (&ldquo;we&rdquo;, &ldquo;us&rdquo;).
+        </p>
+        <p>
+          This policy covers the website and both apps. Each organization that uses the service decides who it invites and what it
+          records about its events; we hold that information on the organization's behalf and only use it to run the service for them.
+        </p>
+      </section>
+
+      <section id="what-we-collect">
+        <h2><%= sections["what-we-collect"] %></h2>
+
+        <h3>Your account</h3>
+        <ul>
+          <li>Your name, email address and, if you add one, your job title.</li>
+          <li>Your password, stored only as a one-way hash. We can't see or recover it.</li>
+          <li>Which organizations you belong to and your role in each (admin, coordinator or liaison).</li>
+        </ul>
+
+        <h3>Liaison profiles</h3>
+        <p>
+          If you're a liaison, your organization keeps a profile with your home city, region, skills and map color, plus any time off
+          and workload limits recorded for you. These are used to suggest fair, nearby assignments.
+        </p>
+
+        <h3>Organizations and events</h3>
+        <ul>
+          <li>The organization's name and office address, and its location on the map.</li>
+          <li>
+            Event details: title, type, date and time, venue and address, its location on the map, expected attendance, notes,
+            the materials checklist and who ticked each item, and who hosted it.
+          </li>
+          <li>
+            The requester's contact details on each event request: name, email address, phone number and organization.
+          </li>
+          <li>Photos you or your team upload to an event, from your camera or photo library.</li>
+          <li>A history of each event: who assigned, reassigned or completed it, and when.</li>
+        </ul>
+
+        <h3>Locations and drive times</h3>
+        <p>
+          Locations in the service are the addresses of events and offices, and the home city and region on liaison profiles. Drive times
+          and distances are calculated from those addresses. The service does not use your device's GPS or track where you are.
+        </p>
+
+        <h3>Google Calendar</h3>
+        <p>
+          If an admin connects a Google Calendar to their organization, we store the Google account's email address and the access
+          tokens Google issues (encrypted), and keep a copy of the events on the chosen calendar: title, time, location, description and
+          link. The organization's events are written to that calendar, including their hosts' names.
+        </p>
+
+        <h3>Signing in and devices</h3>
+        <ul>
+          <li>A sign-in cookie, and for each signed-in session the IP address and the browser or device type it started from.</li>
+          <li>
+            If you allow notifications in the app, a push token for your device, its platform and its name, so we can send
+            notifications about your events to that device.
+          </li>
+          <li>Our servers record standard request logs (such as IP address, page requested and time), with passwords and email addresses filtered out.</li>
+        </ul>
+
+        <h3>App usage</h3>
+        <p>
+          Each time the iPhone or Android app opens, it reports the app's identifier, platform and version, together with a random
+          identifier created when the app was installed, to our app platform provider, Ruby Native. This counts active installs and
+          versions; it isn't linked to your account or to you.
+        </p>
+      </section>
+
+      <section id="how-we-use-it">
+        <h2><%= sections["how-we-use-it"] %></h2>
+        <p>We use this information only to run the service:</p>
+        <ul>
+          <li>to sign you in and keep each organization's information separate and visible only to its members;</li>
+          <li>to suggest and record event assignments, balance workload and calculate drive times;</li>
+          <li>to send email you need, such as new assignments, event reminders and password resets;</li>
+          <li>to send app notifications, if you allow them;</li>
+          <li>to keep a connected Google Calendar in sync; and</li>
+          <li>to keep the service secure and working.</li>
+        </ul>
+        <p>
+          We don't sell personal information, show advertising, or track you across other companies' apps or websites.
+        </p>
+      </section>
+
+      <section id="who-we-share-it-with">
+        <h2><%= sections["who-we-share-it-with"] %></h2>
+        <p>
+          Within an organization, members see the information the service shows for their role. Outside it, we share information only with
+          the providers that run parts of the service for us, and only what each one needs:
+        </p>
+        <ul>
+          <li><strong>Our hosting provider</strong> runs the servers and database that store the service's information<%= ", and #{@policy.photo_storage_provider} stores uploaded photos" if @policy.photo_storage_provider %>.</li>
+          <li><strong>Mailgun</strong> delivers the service's email: the recipient's address and the message.</li>
+          <li>
+            <strong>Mapbox</strong> provides maps, address search and drive-time routes. It receives the addresses and locations being
+            looked up or routed, and your IP address and basic map-usage information when a page loads its maps.
+          </li>
+          <li>
+            <strong>Google</strong> receives event details when an organization connects Google Calendar, and your IP address when a page
+            loads its fonts from Google Fonts.
+          </li>
+          <li><strong>jsDelivr</strong> serves the charting code some pages load, and receives your IP address when it does.</li>
+          <li>
+            <strong>Apple and Google</strong> deliver app notifications through Apple Push Notification service and Firebase Cloud
+            Messaging: your device's push token and the notification's text.
+          </li>
+          <li><strong>Ruby Native</strong> provides the iPhone and Android apps and receives the app-usage report described above.</li>
+        </ul>
+        <p>
+          We may also disclose information when the law requires it, or to protect the service, its users or the public.
+        </p>
+        <p>
+          Information the service receives from Google APIs is used and transferred in line with the
+          <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+          including its Limited Use requirements.
+        </p>
+      </section>
+
+      <section id="how-long-we-keep-it">
+        <h2><%= sections["how-long-we-keep-it"] %></h2>
+        <p>
+          We keep your account information for as long as you have an account. A session's details are kept until you sign out of it
+          or delete your account. An organization's events, photos and history are kept for as long as the organization uses the service,
+          because they are its records.
+        </p>
+        <p>
+          When you delete your account, your information is removed straight away as described below. Copies in our backups are
+          deleted when those backups expire.
+        </p>
+      </section>
+
+      <section id="delete-your-account">
+        <h2><%= sections["delete-your-account"] %></h2>
+        <p>You can permanently delete your USAN Event Liaison Tracker account yourself, at any time:</p>
+        <ol>
+          <li>In the app, open <strong>More</strong> and tap <strong>Delete account</strong>. On the web, sign in and go to
+            <%= link_to "Delete account", new_user_deletion_path %>.</li>
+          <li>Review what will be deleted, enter your password and confirm.</li>
+        </ol>
+        <p>
+          This deletes your name, email address, job title and password, ends every session, removes your devices from notifications,
+          removes you from every organization, and deletes your liaison profile details (home city, region, skills, time off and workload
+          limits). If you're the only member of an organization, that organization and everything in it is deleted too.
+        </p>
+        <p>
+          Organizations you leave keep their own records of work you took part in, such as the events you hosted, notes you left and
+          photos you added, shown as &ldquo;<%= UserDeletion::FORMER_MEMBER_NAME %>&rdquo; rather than your name. If you were the last admin
+          of an organization, its longest-serving coordinator becomes admin.
+        </p>
+        <p>
+          If you can't sign in, reset your password from the <%= link_to "sign-in page", new_password_path %> and then delete your account,
+          or ask an admin of your organization to remove you<% if @policy.contact_email %>, or email us at
+          <%= mail_to @policy.contact_email %> from the address on your account<% end %>.
+        </p>
+      </section>
+
+      <section id="your-choices">
+        <h2><%= sections["your-choices"] %></h2>
+        <ul>
+          <li>Liaisons can see and correct their own name, email address and profile in the service. For anything else, ask an admin of
+            your organization.</li>
+          <li>You can turn app notifications off at any time in your device's settings.</li>
+          <li>An admin can disconnect Google Calendar from the organization's settings, and you can revoke the service's access to your
+            Google account from your Google Account settings.</li>
+          <li>For a copy of information an organization holds about you, or to have it corrected or removed, contact that organization's
+            admin<% if @policy.contact_email %> or <%= mail_to @policy.contact_email %><% end %>.</li>
+        </ul>
+      </section>
+
+      <section id="security">
+        <h2><%= sections["security"] %></h2>
+        <p>
+          Passwords are stored only as one-way hashes, Google Calendar access tokens are encrypted, password-reset links expire after
+          15 minutes, and repeated failed sign-ins are slowed down. Each organization's information is kept separate from every other's.
+          No system is perfectly secure, but we work to protect your information and fix problems quickly.
+        </p>
+      </section>
+
+      <section id="children">
+        <h2><%= sections["children"] %></h2>
+        <p>
+          The service is a work tool for organizations and their staff. It isn't directed at children, and we don't knowingly collect
+          information from children under 13.
+        </p>
+      </section>
+
+      <section id="changes">
+        <h2><%= sections["changes"] %></h2>
+        <p>
+          When we change this policy we update the date at the top of this page and publish the new version here.
+        </p>
+      </section>
+
+      <section id="contact">
+        <h2><%= sections["contact"] %></h2>
+        <% if @policy.contact_email %>
+          <p>Questions about this policy or your information: email <%= mail_to @policy.contact_email %>.</p>
+        <% else %>
+          <p>Questions about this policy or your information: ask an admin of your organization.</p>
+        <% end %>
+        <% if @policy.mailing_address %>
+          <p><%= @policy.operator %><br><%= safe_join(@policy.mailing_address.split(/\s*\\n\s*|\n/), tag.br) %></p>
+        <% end %>
+      </section>
+    </article>
+  </div>
+</div>

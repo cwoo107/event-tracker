@@ -62,6 +62,8 @@ export default class extends Controller {
     this.renderSuggestions(data.features || [])
   }
 
+  // In the app each suggestion is a full-width, thumb-height row (the
+  // native: classes) - it's the only way to fill in the location.
   renderSuggestions(features) {
     this.features = features
     if (!features.length) {
@@ -72,7 +74,7 @@ export default class extends Controller {
     this.suggestionsTarget.innerHTML = features
       .map((feature, index) => `
         <button type="button" data-index="${index}" data-action="click->location-picker#select"
-                class="block w-full text-left px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50">
+                class="block w-full text-left px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50 native:py-3.5 native:text-[16px] native:border-b native:border-slate-100 native:last:border-b-0 active:bg-slate-100">
           ${feature.place_name}
         </button>
       `)

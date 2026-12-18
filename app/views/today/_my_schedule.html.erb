@@ -1,0 +1,41 @@
+<%# The person's own hosting: the next event as a full card, then the rest
+    of today, this week and what's coming up as compact agendas. split:
+    spread across two columns at lg (when this is the only section). %>
+<section aria-labelledby="my-schedule-heading">
+  <h2 id="my-schedule-heading" class="text-[13px] font-semibold text-slate-900 mb-3">Your schedule</h2>
+
+  <% if schedule.empty? %>
+    <%= render "today/empty_schedule", briefing: briefing %>
+  <% else %>
+    <% next_up = schedule.next_up %>
+    <div class="grid grid-cols-1 gap-4 <%= "lg:grid-cols-2" if split %> items-start">
+      <div class="space-y-4 min-w-0">
+        <% if next_up %>
+          <%= render "today/next_up", schedule: schedule, event: next_up %>
+        <% else %>
+          <p class="bg-white border border-slate-200 rounded-lg px-4 py-3 text-[13px] text-slate-500">
+            That's everything on your schedule for now. New assignments show up here as soon as they're made.
+          </p>
+        <% end %>
+
+        <% if schedule.rest_of_today.any? %>
+          <%= render "today/agenda", title: next_up && next_up.starts_at.to_date == schedule.today ? "Also today" : "Earlier today",
+                days: [ HostSchedule::Day.new(date: schedule.today, events: schedule.rest_of_today) ],
+                schedule: schedule, day_headers: false %>
+        <% end %>
+      </div>
+
+      <div class="space-y-4 min-w-0">
+        <% if schedule.this_week.any? %>
+          <%= render "today/agenda", title: "This week", days: schedule.this_week, schedule: schedule %>
+        <% end %>
+        <% if schedule.coming_up.any? %>
+          <%= render "today/agenda", title: "Coming up", days: schedule.coming_up, schedule: schedule %>
+        <% end %>
+        <% if next_up && schedule.this_week.none? && schedule.coming_up.none? %>
+          <p class="text-[13px] text-slate-400 px-1">Nothing else in the next <%= schedule.horizon_days %> days.</p>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</section>

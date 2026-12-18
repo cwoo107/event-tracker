@@ -7,7 +7,7 @@
 <% modal = local_assigns.fetch(:modal, false) %>
 <%= form_with model: event, url: events_path, class: "@container space-y-9" do |f| %>
   <% if event.errors.any? %>
-    <div class="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-[13px] text-rose-700">
+    <div class="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-[13px] native:text-[15px] text-rose-700" role="alert">
       <p class="font-medium mb-1">Fix the following before submitting:</p>
       <ul class="list-disc list-inside space-y-0.5">
         <% event.errors.full_messages.each do |message| %>
@@ -43,20 +43,20 @@
   </div>
 
   <% if Current.liaison %>
-    <label class="flex items-center gap-2.5 text-[13px] text-slate-700 bg-brand-50 rounded-lg px-3.5 py-3">
+    <label class="flex items-center gap-2.5 text-[13px] native:text-[16px] native:min-h-14 text-slate-700 bg-brand-50 rounded-lg px-3.5 py-3">
       <%= check_box_tag "assign_to_me", "1", params[:assign_to_me] == "1",
-            class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30" %>
+            class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30 native:size-5" %>
       Assign this event to me
     </label>
   <% end %>
 
-  <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+  <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 native-hidden">
     <% if modal %>
       <button type="button" data-action="modal#close" class="<%= btn_class(:quiet) %>">Cancel</button>
     <% else %>
       <%= link_to "Cancel", map_path, class: btn_class(:quiet) %>
     <% end %>
     <%# Primary, not lime: the nav's "New event request" is this screen's one lime CTA. %>
-    <%= f.submit "Create event", data: { turbo_submits_with: "Creating..." }, class: btn_class(:primary) %>
+    <%= f.submit "Create event", id: "event_form_submit", data: { turbo_submits_with: "Creating..." }, class: btn_class(:primary) %>
   </div>
 <% end %>

@@ -1,11 +1,27 @@
 <% content_for :title, "New event request | USAN Event Liaison Tracker" %>
-<%= native_navbar_tag("New event") %>
+<%# In the app /events/new is a native modal: the navbar carries the title
+    and the Create button (clicking the hidden web submit), and the modal's
+    close button replaces Cancel. Converting a Google Calendar item lands
+    here too, with ?external_calendar_event_id=. %>
+<%= native_form_tag %>
+<%= native_navbar_tag(@external_calendar_event ? "Convert to event" : "New event") do |navbar| %>
+  <%= navbar.submit_button title: "Create", click: "#event_form_submit" %>
+<% end %>
 
-<div class="px-4 sm:px-6 py-6 sm:py-10">
-  <h1 class="text-xl font-semibold text-slate-900">New event request</h1>
-  <p class="text-[13px] text-slate-500 mt-1 mb-8">
+<div class="px-4 sm:px-6 py-6 sm:py-10 native:py-5">
+  <h1 class="text-xl font-semibold text-slate-900 native:hidden">New event request</h1>
+  <p class="text-[13px] text-slate-500 mt-1 mb-8 native:hidden">
     Staff-entered request. Public-form and member-portal submissions land in Requests once that screen exists.
   </p>
+  <% if native_app? %>
+    <p class="text-[14px] text-slate-500 mb-6">
+      <% if @external_calendar_event %>
+        From <%= ExternalCalendarEvent::SOURCE_LABEL %>. Saving links it to the Google event, so it isn't duplicated.
+      <% else %>
+        Only a title, type, times and location are needed now; the rest can wait.
+      <% end %>
+    </p>
+  <% end %>
 
   <%= render "events/new_form", event: @event %>
 </div>

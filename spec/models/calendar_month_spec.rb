@@ -22,6 +22,30 @@ RSpec.describe CalendarMonth, type: :model do
 
   before { create(:assignment_setting, account: account) }
 
+  describe "#agenda_cell" do
+    it "is the requested day when it falls in the month" do
+      cell = calendar.agenda_cell(Date.new(2027, 3, 21), today: Date.new(2027, 3, 10))
+
+      expect(cell.date).to eq(Date.new(2027, 3, 21))
+    end
+
+    it "falls back to today in the current month, ignoring a day from another month" do
+      cell = calendar.agenda_cell(Date.new(2027, 4, 2), today: Date.new(2027, 3, 10))
+
+      expect(cell.date).to eq(Date.new(2027, 3, 10))
+    end
+
+    it "is the 1st of any other month" do
+      expect(calendar.agenda_cell(nil, today: Date.new(2027, 5, 4)).date).to eq(Date.new(2027, 3, 1))
+    end
+
+    it "carries that day's entries" do
+      event = make_event("2027-03-21")
+
+      expect(calendar.agenda_cell(Date.new(2027, 3, 21), today: Date.new(2027, 3, 10)).events).to eq([ event ])
+    end
+  end
+
   it "pads the grid to whole Sunday-first weeks" do
     expect(calendar.weeks.first.first.date).to eq(Date.new(2027, 2, 28))
     expect(calendar.weeks.last.last.date).to eq(Date.new(2027, 4, 3))

@@ -4,6 +4,13 @@ class EventsController < ApplicationController
   # a successful save refreshes the calendar instead of redirecting.
   include ModalFrame
 
+  # In the Ruby Native app these screens are native screens rather than
+  # panes of the desktop's three-column map: the map is its own tab root,
+  # an event's detail pushes onto the stack, and edit/new/candidates slide
+  # up as native modals. The :native variant templates (map, show, edit,
+  # candidates, index) are those screens; the web templates are untouched.
+  before_action :set_native_variant
+
   # A calendar day click (?date=) prefills this window on that day.
   CALENDAR_DAY_START_HOUR = 10
   CALENDAR_DAY_END_HOUR = 12
@@ -31,8 +38,13 @@ class EventsController < ApplicationController
   # navigation here gets the full sidebar+map context, while a sidebar row
   # or map marker click (data-turbo-frame="event_detail") only swaps the
   # detail panel, since that's the only part inside that frame.
+  #
+  # In the app a direct visit is the pushed detail screen
+  # (show.html+native.erb). A map marker's tap is still a frame request
+  # ("event_detail"), answered by the native map's preview card below.
   def show
     return if modal_frame_request? # show.html+modal.erb
+    return if native_app? && !turbo_frame_request? # show.html+native.erb
 
     @selected_event = @event
     load_sidebar_events
@@ -52,7 +64,8 @@ class EventsController < ApplicationController
       @event.refresh_drive_times_later
 
       assignments = assign_requested_hosts!
-      assignments.each { |assignment| LiaisonMailer.event_assigned(assignment).deliver_later }
+      assignments.each { |assignment| AssignmentAnnouncement.new(assignment).deliver_later }
+      NewRequestAlert.new(@event, by: Current.user).deliver_later
       return close_modal_and_refresh if modal_frame_request?
 
       assigned_to_me = assignments.any? { |assignment| assignment.user_id == Current.user.id }
@@ -66,7 +79,7 @@ class EventsController < ApplicationController
   # as #candidates, so editing feels like a mode of the detail panel
   # rather than a separate page.
   def edit
-    return if modal_frame_request? # edit.html+modal.erb
+    return if modal_frame_request? || native_app? # edit.html+modal.erb / edit.html+native.erb
 
     @selected_event = @event
     @editing_event = true
@@ -87,11 +100,14 @@ class EventsController < ApplicationController
 
     if @event.save
       @event.refresh_drive_times_later if @event.saved_change_to_drive_inputs?
+      RescheduleNotice.new(@event, by: Current.user).deliver_later
       sync_material_items!
       return close_modal_and_refresh if modal_frame_request?
 
-      redirect_to event_path(@event), notice: "Event updated."
-    elsif modal_frame_request?
+      # In the app this closes the edit modal and reloads the detail
+      # screen that opened it; on the web it's the same redirect as ever.
+      refresh_or_redirect_to event_path(@event), notice: "Event updated."
+    elsif modal_frame_request? || native_app?
       render :edit, status: :unprocessable_content
     else
       @selected_event = @event
@@ -117,6 +133,8 @@ class EventsController < ApplicationController
     @candidate_mode = params[:mode] == "add" ? "add" : "reassign"
     @ranking = Scoring::Ranking.new(@event, pool: pool)
     @weights = Current.account.scoring_weights.current
+    return if native_app? # candidates.html+native.erb, a modal over the detail screen
+
     load_sidebar_events
     render :map
   end
@@ -136,7 +154,7 @@ class EventsController < ApplicationController
     if candidate
       assignment = @event.assign_to!(candidate.liaison, by: Current.user, assignment_method: :auto,
                                                           score: candidate.score, score_breakdown: candidate.breakdown)
-      LiaisonMailer.event_assigned(assignment).deliver_later
+      AssignmentAnnouncement.new(assignment).deliver_later
       redirect_to event_path(@event)
     else
       redirect_to event_path(@event), alert: "No eligible liaison found for this event."
@@ -157,6 +175,7 @@ class EventsController < ApplicationController
     end
 
     candidate = Scoring::Ranking.new(@event, pool: Current.account.liaisons.where(id: liaison.id)).candidates.first
+    replaced = adding ? [] : @event.active_assignments.to_a
 
     assignment =
       if adding
@@ -166,13 +185,18 @@ class EventsController < ApplicationController
         @event.reassign_to!(liaison, by: Current.user, assignment_method: :manual,
                                       score: candidate&.score, score_breakdown: candidate&.breakdown || {})
       end
-    LiaisonMailer.event_assigned(assignment).deliver_later
+    AssignmentAnnouncement.new(assignment).deliver_later
+    HostRemovalNotice.new(replaced, by: Current.user).deliver_later
 
-    redirect_to event_path(@event)
+    # In the app the ranked list is a modal over the event: close it and
+    # reload the event underneath rather than pushing the event again.
+    refresh_or_redirect_to event_path(@event)
   end
 
   def unassign
+    removed = @event.active_assignments.to_a
     @event.unassign!(by: Current.user)
+    HostRemovalNotice.new(removed, by: Current.user).deliver_later
     redirect_to event_path(@event)
   end
 
@@ -182,6 +206,10 @@ class EventsController < ApplicationController
   end
 
   private
+
+  def set_native_variant
+    request.variant = :native if native_app? && !modal_frame_request?
+  end
 
   # ?external_calendar_event_id= on new/create: converting a Google
   # Calendar event into an app event. new prefills the form from it;
@@ -257,6 +285,11 @@ class EventsController < ApplicationController
   # it, so there's no stable "existing record index" for nested_attributes
   # to key off. Checked -> create/update the join row; unchecked -> remove
   # it, since that means "wasn't handed out" rather than "handed out zero."
+  #
+  # A row that's already on the event keeps its own checked state: hosts
+  # tick items off from the event screen in the app
+  # (Events::ChecklistItemsController), and saving this form mustn't
+  # silently re-tick them.
   def sync_material_items!
     (params[:materials] || {}).each do |material_item_id, attrs|
       material = Current.account.material_items.find_by(id: material_item_id)
@@ -265,9 +298,11 @@ class EventsController < ApplicationController
       if ActiveModel::Type::Boolean.new.cast(attrs[:checked])
         item = @event.event_material_items.find_or_initialize_by(material_item: material)
         item.quantity = attrs[:quantity].presence&.to_i || 1
-        item.checked = true
-        item.checked_by = Current.user
-        item.checked_at ||= Time.current
+        if item.new_record?
+          item.checked = true
+          item.checked_by = Current.user
+          item.checked_at = Time.current
+        end
         item.save!
       else
         @event.event_material_items.where(material_item: material).destroy_all

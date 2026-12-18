@@ -27,6 +27,29 @@ RSpec.describe "Material items", type: :request do
       expect(response).to redirect_to(account_users_path)
     end
 
+    # The catalog lives in its own turbo frame, so the redirect back renders
+    # only that frame - without the layout's toast.
+    it "confirms the addition with a toast inside the frame in the app" do
+      sign_in_as(admin)
+      ios_app = { "User-Agent" => "Ruby Native iOS/1.0/1 iOS/26.0/23A RubyNative/0.21.4" }
+
+      post material_items_path, params: { material_item: { name: "Koozies" } }, headers: ios_app
+      get account_users_path, headers: ios_app.merge("Turbo-Frame" => "material_items_frame")
+
+      toasts = Nokogiri::HTML(response.body).css("[data-native-toast]")
+      expect(toasts.map { |toast| toast["data-native-toast-message"] }).to eq([ "Koozies added." ])
+    end
+
+    it "toasts once on a full page load in the app" do
+      sign_in_as(admin)
+      ios_app = { "User-Agent" => "Ruby Native iOS/1.0/1 iOS/26.0/23A RubyNative/0.21.4" }
+
+      post material_items_path, params: { material_item: { name: "Koozies" } }, headers: ios_app
+      get account_users_path, headers: ios_app
+
+      expect(Nokogiri::HTML(response.body).css("[data-native-toast]").size).to eq(1)
+    end
+
     it "shows a duplicate name error inline within the frame" do
       create(:material_item, account: account, name: "Koozies")
       sign_in_as(admin)

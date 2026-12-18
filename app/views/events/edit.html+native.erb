@@ -1,0 +1,10 @@
+<%# Editing an event in the app: a native modal (the URL ends in /edit)
+    over the event screen. Saving closes it and reloads that screen - see
+    EventsController#update. %>
+<% content_for :title, "Edit event | USAN Event Liaison Tracker" %>
+<%= native_form_tag %>
+<%= native_navbar_tag("Edit event") do |navbar| %>
+  <%= navbar.submit_button title: "Save", click: "#event_form_submit" %>
+<% end %>
+
+<%= render "events/edit_form", event: @event, frame: "_top" %>

@@ -29,3 +29,27 @@
 
 en:
   hello: "Hello world"
+
+  # Copy for the Ruby Native shell (config/ruby_native.yml): tab titles by
+  # each tab's `key`, and the native error screen shown when a page can't
+  # load at all.
+  ruby_native:
+    tabs:
+      today:
+        title: "Today"
+      events:
+        title: "Events"
+      calendar:
+        title: "Calendar"
+      requests:
+        title: "Requests"
+      more:
+        title: "More"
+    errors:
+      retry: "Try again"
+      offline:
+        title: "You're offline"
+        message: "Event tracker needs a connection. Check your signal or Wi-Fi and try again."
+      generic:
+        title: "Something went wrong"
+        message: "We couldn't load this screen. Try again in a moment."

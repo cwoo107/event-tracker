@@ -1,0 +1,59 @@
+<%# One request in the phone triage list: what and where, when, who asked,
+    how far, then the two triage actions at thumb size. The card body opens
+    the event; Review opens the ranked candidates; Auto-assign takes the
+    top-ranked liaison after a confirmation (it notifies them). %>
+<li class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+  <%= link_to event_path(event), class: "block px-4 pt-3.5 pb-3 hover:bg-slate-50 active:bg-slate-100" do %>
+    <div class="flex items-center justify-between gap-3">
+      <p class="text-[11px] text-slate-400">Received <%= time_ago_in_words(event.created_at) %> ago</p>
+      <span class="flex-none text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded"><%= event.source.humanize %></span>
+    </div>
+    <p class="text-[15px] font-semibold text-slate-900 leading-snug mt-1"><%= event.title %></p>
+    <p class="text-[12px] text-slate-500 mt-0.5">
+      <%= safe_join([ event.event_type.name, event.city.presence,
+                      ("#{number_with_delimiter(event.estimated_attendees)} expected" if event.estimated_attendees.present?) ].compact, " | ") %>
+    </p>
+
+    <dl class="mt-2.5 space-y-1.5 text-[13px] text-slate-700">
+      <div class="flex items-center gap-2">
+        <dt class="flex-none text-slate-400">
+          <span class="sr-only">When</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </dt>
+        <dd class="tabular-nums"><%= event.starts_at.strftime("%a, %b %-d") %> | <%= event_time_window(event) %></dd>
+        <% if (drive = format_drive_time(event.total_drive_time_minutes)) %>
+          <dt class="flex-none text-slate-400 ml-auto">
+            <span class="sr-only">Round-trip drive</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+          </dt>
+          <dd class="flex-none tabular-nums text-slate-500"><%= drive %></dd>
+        <% end %>
+      </div>
+      <% requester = [ event.requester_name, event.requester_organization ].compact_blank.join(", ") %>
+      <% if requester.present? %>
+        <div class="flex items-center gap-2 min-w-0">
+          <dt class="flex-none text-slate-400">
+            <span class="sr-only">Requested by</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </dt>
+          <dd class="truncate"><%= requester %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+
+  <div class="flex items-center gap-2 px-3 pb-3">
+    <%= link_to "Review", candidates_event_path(event),
+          class: "flex-1 flex items-center justify-center min-h-11 text-[14px] font-medium text-brand-700 hover:text-brand-800 " \
+                 "border border-slate-200 rounded-md bg-white active:bg-slate-50",
+          aria: { label: "Review ranked liaisons for #{event.title}" },
+          data: native_haptic_data(:selection) %>
+    <%= button_to auto_assign_event_path(event), method: :post, form_class: "flex-1",
+          class: "#{btn_class(:cta)} w-full min-h-11 text-[14px]",
+          aria: { label: "Auto-assign #{event.title}" },
+          data: native_haptic_data(:impact, turbo_confirm: "Assign #{event.title} to the top-ranked liaison? They'll be notified right away.") do %>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Auto-assign
+    <% end %>
+  </div>
+</li>

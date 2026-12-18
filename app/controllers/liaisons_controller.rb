@@ -39,8 +39,10 @@ class LiaisonsController < ApplicationController
   def update
     permitted = Current.admin? ? liaison_params : self_service_liaison_params
 
+    # In the app the edit form is a modal over the profile: close it and
+    # reload that profile rather than pushing a second copy of it.
     if @liaison.update(permitted)
-      redirect_to liaison_path(@liaison), notice: "Profile updated."
+      refresh_or_redirect_to liaison_path(@liaison), notice: "Profile updated."
     else
       load_sidebar_liaisons
       render :edit, status: :unprocessable_entity
@@ -59,8 +61,11 @@ class LiaisonsController < ApplicationController
       return
     end
 
+    # In the app this pops the deleted profile back to the roster (which
+    # reloads fresh - Turbo drops its snapshots after a form submission)
+    # instead of pushing a second roster on top of it.
     @liaison.user.destroy
-    redirect_to liaisons_path, notice: "Liaison removed."
+    recede_or_redirect_to liaisons_path, notice: "Liaison removed.", status: :see_other
   end
 
   private

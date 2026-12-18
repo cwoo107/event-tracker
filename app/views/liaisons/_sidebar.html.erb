@@ -1,30 +1,43 @@
+<%# The roster: the desktop sidebar beside a profile, and below md the whole
+    Liaisons screen (taller rows with region, home city or the reason a
+    liaison is flagged, and a chevron). In the app, adding a liaison moves
+    to the navbar's "+". %>
 <% if Current.admin? %>
-  <div class="p-3 border-b border-slate-100">
-    <%= link_to new_liaison_path,
-          class: "flex items-center justify-center gap-1.5 w-full bg-lime-400 hover:bg-lime-500 text-brand-900 text-[13px] font-semibold px-3 py-2 rounded-md" do %>
+  <div class="p-3 border-b border-slate-100 native-hidden">
+    <%= link_to new_liaison_path, id: "new-liaison",
+          class: "flex items-center justify-center gap-1.5 w-full bg-lime-400 hover:bg-lime-500 text-brand-900 text-[13px] font-semibold px-3 py-2 rounded-md max-md:min-h-11" do %>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       New liaison
     <% end %>
   </div>
 <% end %>
 
-<div style="flex: 1 1 0%; overflow-y: auto;">
+<div class="md:flex-1 md:min-h-0 md:overflow-y-auto max-md:divide-y max-md:divide-slate-100">
   <% @liaisons.each do |liaison| %>
+    <% risk = @risk_assessment.for(liaison) %>
     <%= link_to liaison_path(liaison),
           class: class_names(
-            "block px-4 py-3 border-l-2 border-transparent hover:bg-slate-50",
+            "block px-4 py-3 border-l-2 border-transparent hover:bg-slate-50 active:bg-slate-100",
             "bg-brand-50 border-l-brand-700" => liaison == @liaison
           ) do %>
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-[11px] font-semibold flex-none"
+      <div class="flex items-center gap-2.5 max-md:gap-3">
+        <div class="w-8 h-8 max-md:w-10 max-md:h-10 rounded-full flex items-center justify-center text-white text-[11px] max-md:text-[13px] font-semibold flex-none"
              style="background: <%= liaison.color %>">
           <%= liaison.initials %>
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-[13px] font-medium text-slate-900 truncate"><%= liaison.name %></p>
+          <p class="text-[13px] max-md:text-[15px] font-medium text-slate-900 truncate"><%= liaison.name %></p>
+          <% detail = risk&.reasons&.first || [ liaison.region, liaison.home_city ].compact_blank.join(" | ") %>
+          <% if detail.present? %>
+            <p class="md:hidden text-[12px] truncate mt-0.5 <%= class_names("text-rose-700" => risk&.high?, "text-amber-700" => risk&.watch?, "text-slate-500" => !risk&.flagged?) %>"><%= detail %></p>
+          <% end %>
         </div>
-        <%= risk_badge(@risk_assessment.for(liaison)) %>
+        <%= risk_badge(risk) %>
+        <svg class="md:hidden flex-none text-slate-300" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       </div>
     <% end %>
+  <% end %>
+  <% if @liaisons.none? %>
+    <p class="px-4 py-6 text-center text-[13px] text-slate-400">No active liaisons yet.</p>
   <% end %>
 </div>

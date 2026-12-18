@@ -236,7 +236,10 @@
             <%= image_tag "811 Icon - Right.jpg", width: "60", height: "auto", alt: "USAN" %>
             <p class="text-[12px] text-slate-500">&copy; <%= Date.current.year %> USAN Event Liaison Tracker</p>
           </div>
-          <%= link_to "Sign in", new_session_path, class: "text-[12px] font-medium text-slate-600 hover:text-slate-900" %>
+          <div class="flex items-center gap-5">
+            <%= link_to "Privacy policy", privacy_path, class: "text-[12px] font-medium text-slate-600 hover:text-slate-900" %>
+            <%= link_to "Sign in", new_session_path, class: "text-[12px] font-medium text-slate-600 hover:text-slate-900" %>
+          </div>
         </div>
 
       </div>

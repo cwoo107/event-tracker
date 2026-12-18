@@ -1,30 +1,49 @@
-<% content_for :title, "Create your account - USAN Event Liaison Tracker" %>
+<% content_for :title, "Create your account | USAN Event Liaison Tracker" %>
+<%= native_auth_screen_tags %>
 
-<div class="max-w-sm mx-auto px-6 py-10 sm:py-16">
-  <h1 class="text-xl font-semibold text-slate-900 mb-1">Create your account</h1>
-  <p class="text-[13px] text-slate-500 mb-6">Set up your organization to start managing your own events and liaisons.</p>
+<% content_for :auth_footer do %>
+  <%= link_to "Already have an account? Sign in", new_session_path,
+        class: "py-1 native:py-2 font-medium text-brand-700 hover:text-brand-800" %>
+  <%= render "sessions/privacy_link" %>
+<% end %>
 
+<%= render layout: "sessions/screen", locals: {
+      title: "Create your account",
+      subtitle: "Set up your organization to start managing your own events and liaisons."
+    } do %>
   <%= form_with url: registration_path, class: "space-y-4" do %>
+    <% errors = @account.errors.full_messages + @user.errors.full_messages %>
+    <% if errors.any? %>
+      <div role="alert" class="py-2 px-3 bg-red-50 text-red-700 text-[13px] native:text-[15px] font-medium rounded-md">
+        <%= errors.to_sentence %>
+      </div>
+    <% end %>
+
     <div>
       <%= label_tag "account[name]", "Organization name", class: form_label_class %>
-      <%= text_field_tag "account[name]", @account.name, required: true, autofocus: true, class: form_field_class %>
+      <%= text_field_tag "account[name]", @account.name, required: true, autofocus: !native_app?,
+            autocomplete: "organization", autocapitalize: "words", enterkeyhint: "next", class: form_field_class %>
     </div>
     <div>
       <%= label_tag "user[name]", "Your name", class: form_label_class %>
-      <%= text_field_tag "user[name]", @user.name, required: true, class: form_field_class %>
+      <%= text_field_tag "user[name]", @user.name, required: true, autocomplete: "name", autocapitalize: "words",
+            enterkeyhint: "next", class: form_field_class %>
     </div>
     <div>
       <%= label_tag "user[email_address]", "Email", class: form_label_class %>
-      <%= email_field_tag "user[email_address]", @user.email_address, required: true, autocomplete: "username", class: form_field_class %>
+      <%= email_field_tag "user[email_address]", @user.email_address, required: true, autocomplete: "username",
+            inputmode: "email", autocapitalize: "none", autocorrect: "off", spellcheck: false, enterkeyhint: "next",
+            class: form_field_class %>
     </div>
     <div>
       <%= label_tag "user[password]", "Password", class: form_label_class %>
-      <%= password_field_tag "user[password]", nil, required: true, autocomplete: "new-password", maxlength: 72, class: form_field_class %>
+      <%= password_field_tag "user[password]", nil, required: true, autocomplete: "new-password", maxlength: 72,
+            enterkeyhint: "next", class: form_field_class %>
     </div>
 
     <div class="pt-2 border-t border-slate-100">
-      <p class="text-[13px] font-medium text-slate-700 mb-1">Home office</p>
-      <p class="text-[12px] text-slate-500 mb-3">
+      <p class="text-[13px] native:text-[15px] font-medium text-slate-700 mb-1">Home office</p>
+      <p class="text-[12px] native:text-[13px] text-slate-500 mb-3">
         Where your map centers and every event's drive time is measured from. You can change this later in Settings.
       </p>
       <%= render "shared/location_picker",
@@ -35,9 +54,6 @@
             address_placeholder: "4005 Port Chicago Hwy, Concord, CA 94520" %>
     </div>
 
-    <%= submit_tag "Create account",
-          class: "w-full bg-brand-700 hover:bg-brand-800 text-white text-[13px] font-semibold px-4 py-2.5 rounded-md cursor-pointer border-0" %>
+    <%= submit_tag "Create account", data: { turbo_submits_with: "Creating..." }, class: "w-full #{btn_class(:primary)}" %>
   <% end %>
-
-  <%= link_to "Already have an account? Sign in", new_session_path, class: "block text-center text-[12px] text-slate-500 hover:text-slate-700 mt-4" %>
-</div>
+<% end %>

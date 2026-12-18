@@ -1,0 +1,50 @@
+<%# One liaison in the ranked suggestions: score, the per-criterion breakdown against each weight, any hard-rule blocks, and Assign.
+    Shared by the desktop detail panel (events/_candidates) and the app's candidates modal, where the native: sizes apply. %>
+<div class="p-4 <%= "bg-rose-50/50" if candidate.blocked? %>">
+  <div class="flex items-center gap-3 mb-2">
+    <div class="w-8 h-8 native:w-10 native:h-10 rounded-full flex items-center justify-center text-white text-[11px] native:text-[13px] font-semibold flex-none"
+         style="background: <%= candidate.liaison.color %>">
+      <%= candidate.liaison.initials %>
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-[13px] native:text-[16px] font-medium text-slate-900 truncate"><%= candidate.liaison.name %></p>
+    </div>
+    <p class="text-[16px] native:text-[20px] font-semibold text-slate-900 tabular-nums"><%= candidate.score.round %></p>
+  </div>
+
+  <div class="space-y-1 native:space-y-1.5 mb-2 native:mb-3">
+    <% candidate.breakdown.each do |criterion, points| %>
+      <% max_points = weights[criterion].to_f %>
+      <% fill_percent = max_points.positive? ? (points / max_points * 100).clamp(0, 100) : 0 %>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] native:text-[13px] text-slate-500 w-32 flex-none truncate"><%= criterion.humanize %></span>
+        <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full bg-brand-600" style="width: <%= fill_percent %>%"></div>
+        </div>
+        <span class="text-[11px] native:text-[13px] text-slate-400 w-8 native:w-9 text-right flex-none tabular-nums"><%= points.round(1) %></span>
+      </div>
+    <% end %>
+  </div>
+
+  <% if candidate.blocked? %>
+    <div class="text-[12px] native:text-[14px] text-rose-700 bg-rose-100 rounded-md px-2.5 py-1.5 mb-2 space-y-0.5">
+      <% candidate.block_reasons.each do |reason| %>
+        <p>&#9888;&nbsp; <%= reason %></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= button_to (candidate.blocked? ? "Assign anyway" : "Assign"), assign_candidate_event_path(event),
+        method: :post,
+        params: { liaison_id: candidate.liaison.id, mode: mode },
+        data: {
+          turbo_frame: "_top",
+          turbo_confirm: candidate.blocked? ? "This overrides a hard rule: #{candidate.block_reasons.join('; ')}. Assign anyway?" : nil,
+          **native_haptic_data(candidate.blocked? ? :warning : :impact)
+        },
+        class: class_names(
+          "w-full text-[12px] font-semibold rounded-md py-2 border-0 cursor-pointer native:min-h-11 native:text-[15px] native:rounded-xl",
+          "bg-lime-400 hover:bg-lime-500 text-brand-900" => !candidate.blocked?,
+          "bg-rose-100 hover:bg-rose-200 text-rose-800" => candidate.blocked?
+        ) %>
+</div>

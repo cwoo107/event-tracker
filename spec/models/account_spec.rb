@@ -4,6 +4,19 @@ RSpec.describe Account, type: :model do
   it { is_expected.to have_one(:google_calendar_connection).dependent(:destroy) }
   it { is_expected.to have_many(:external_calendar_events).dependent(:destroy) }
 
+  describe "#events_awaiting_assignment" do
+    it "is the account's own unassigned events, whatever their date" do
+      account = create(:account)
+      waiting = create(:event, account: account)
+      past_waiting = create(:event, account: account, starts_at: 2.weeks.ago, ends_at: 2.weeks.ago + 1.hour)
+      create(:event, :assigned, account: account)
+      create(:event, account: account, status: :cancelled)
+      create(:event)
+
+      expect(account.events_awaiting_assignment).to contain_exactly(waiting, past_waiting)
+    end
+  end
+
   describe "office location" do
     it "builds office_location from the submitted latitude/longitude" do
       account = create(:account, office_latitude: 38.0116, office_longitude: -122.0247)

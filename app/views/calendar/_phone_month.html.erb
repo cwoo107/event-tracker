@@ -1,0 +1,110 @@
+<%# The calendar below md (and so in the app on a phone): a compact month of
+    tappable days with a dot per entry, and the chosen day's agenda under it.
+    Everything here lives in one turbo frame, so changing month, day or host
+    swaps just this in place - no page load, and in the app no new screen
+    pushed for every tap. Links default to the whole page (target _top), so
+    opening an event or starting a new one navigates as usual; the frame's
+    own controls opt back in with data-turbo-frame. On the web the URL
+    follows along (replace, so Back doesn't step through every tap); the app
+    has no address bar, and a frame visit there would be proposed as a
+    native navigation. %>
+<% frame = "calendar_phone" %>
+<% filter = calendar_filter_params(calendar) %>
+<% in_frame = { turbo_frame: frame, turbo_action: ("replace" unless native_app?) } %>
+<%= turbo_frame_tag frame, target: "_top", class: "block md:hidden" do %>
+  <div class="flex items-center justify-between gap-2 mb-2">
+    <h2 class="text-[17px] font-semibold text-slate-900 pl-1" aria-live="polite"><%= calendar.label %></h2>
+    <div class="flex items-center">
+      <%= link_to "Today", calendar_path(**filter), id: "calendar-today",
+            class: "inline-flex items-center min-h-11 px-3 text-[14px] font-medium text-brand-700 rounded-full active:bg-slate-200",
+            data: in_frame.merge(native_haptic_data(:selection)) %>
+      <%= link_to calendar_path(year: calendar.previous_month.year, month: calendar.previous_month.month, **filter),
+            class: "size-11 flex items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:bg-slate-200",
+            aria: { label: "Previous month" }, data: in_frame.merge(native_haptic_data(:selection)) do %>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      <% end %>
+      <%= link_to calendar_path(year: calendar.next_month.year, month: calendar.next_month.month, **filter),
+            class: "size-11 flex items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:bg-slate-200",
+            aria: { label: "Next month" }, data: in_frame.merge(native_haptic_data(:selection)) do %>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      <% end %>
+    </div>
+  </div>
+
+  <%# The legend doubles as the host filter; one swipeable row on a phone. %>
+  <nav aria-label="Filter by host" class="flex items-center gap-1.5 overflow-x-auto -mx-4 px-4 pb-1 mb-3 [scrollbar-width:none]">
+    <%= calendar_host_filter_pill(calendar, "all", "Everyone", frame: frame, day: agenda.date, size_class: "py-1.5") %>
+    <% liaisons.each do |liaison| %>
+      <%= calendar_host_filter_pill(calendar, liaison.id.to_s, liaison.name.split.first, color: liaison.color, frame: frame, day: agenda.date, size_class: "py-1.5") %>
+    <% end %>
+    <%= calendar_host_filter_pill(calendar, EventFilter::UNASSIGNED, "Unassigned", color: EventsHelper::UNASSIGNED_BORDER, frame: frame, day: agenda.date, size_class: "py-1.5") %>
+  </nav>
+
+  <div class="bg-white border border-slate-200 rounded-lg px-1.5 pt-2 pb-1.5">
+    <div class="grid grid-cols-7 mb-1" aria-hidden="true">
+      <% %w[S M T W T F S].each do |initial| %>
+        <span class="text-center text-[11px] font-semibold text-slate-400"><%= initial %></span>
+      <% end %>
+    </div>
+    <div class="grid grid-cols-7">
+      <% calendar.weeks.flatten.each do |cell| %>
+        <% selected = cell.date == agenda.date %>
+        <% today_cell = cell.date == today %>
+        <%= link_to calendar_path(year: cell.date.year, month: cell.date.month, day: cell.date.iso8601, **filter),
+              class: "flex flex-col items-center gap-1 h-13 pt-1 rounded-md active:bg-slate-100",
+              aria: { label: calendar_day_cell_label(cell, today), current: ("date" if selected) },
+              data: in_frame.merge(native_haptic_data(:selection)) do %>
+          <span class="<%= class_names("size-8 flex items-center justify-center rounded-full text-[14px] tabular-nums",
+                                       "bg-brand-700 text-white font-semibold" => selected,
+                                       "bg-brand-50 text-brand-700 font-semibold" => today_cell && !selected,
+                                       "text-slate-800" => cell.in_month && !selected && !today_cell,
+                                       "text-slate-300" => !cell.in_month && !selected && !today_cell) %>">
+            <%= cell.date.day %>
+          </span>
+          <span class="flex items-center gap-0.5 h-1.5">
+            <% cell.entries.first(3).each do |entry| %>
+              <%= calendar_entry_dot(entry) %>
+            <% end %>
+            <% if cell.entries.size > 3 %>
+              <span class="text-[9px] leading-none font-semibold text-slate-400">+</span>
+            <% end %>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 mb-5 px-1 text-[11px] text-slate-500">
+    <span><%= calendar.filled_slots %> of <%= calendar.total_slots %> weekly slots filled</span>
+    <span class="flex items-center gap-1"><span class="size-1.5 rounded-full flex-none" style="border: 1.5px solid <%= EventsHelper::UNASSIGNED_BORDER %>"></span>Unhosted or travel day</span>
+    <% if calendar.google_events? %>
+      <span class="flex items-center gap-1"><span class="size-1.5 rounded-full flex-none" style="background: <%= ExternalCalendarEvent::COLOR %>"></span><%= ExternalCalendarEvent::SOURCE_LABEL %></span>
+    <% end %>
+  </div>
+
+  <section aria-labelledby="calendar-agenda-heading" class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+    <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100">
+      <h3 id="calendar-agenda-heading" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <%= agenda.date == today ? "Today | #{agenda.date.strftime('%B %-d')}" : agenda.date.strftime("%A, %B %-d") %>
+      </h3>
+      <p class="text-[11px] text-slate-400"><%= pluralize(agenda.entries.size, "item") %></p>
+    </div>
+    <% if agenda.entries.any? %>
+      <div class="divide-y divide-slate-100">
+        <% agenda.entries.each do |entry| %>
+          <%= render "calendar/agenda_entry", entry: entry %>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="px-4 py-6 text-center text-[13px] text-slate-400">Nothing on the calendar this day.</p>
+    <% end %>
+    <div class="p-3 border-t border-slate-100 bg-slate-50 native-hidden">
+      <%= link_to new_event_path(date: agenda.date.iso8601), id: "calendar-new-event",
+            class: "#{btn_class(:secondary)} flex items-center justify-center gap-1.5 min-h-11 text-[13px]" do %>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        New event on <%= agenda.date.strftime("%b %-d") %>
+      <% end %>
+    </div>
+  </section>
+
+<% end %>

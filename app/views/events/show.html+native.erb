@@ -1,0 +1,242 @@
+<%#
+  An event, as its own screen in the app (pushed from the map, the list,
+  Today, Calendar or Requests). Built for a liaison standing in a parking
+  lot: what and when up top, one tap to directions / call / text / email,
+  then hosts, the materials checklist and photos, all thumb-sized.
+  Everything a coordinator does to the event (edit, reassign, complete,
+  unassign) is also in the navbar menu, which clicks the same controls on
+  the page by id - see events/_hosts.html.erb.
+%>
+<% event = @event %>
+<% hosts = event.host_assignments %>
+<% open = !(event.completed? || event.cancelled?) %>
+<% trip = event.trip %>
+<% next_event = event.continuing_event %>
+<% content_for :title, "#{event.title} | USAN Event Liaison Tracker" %>
+
+<%= native_navbar_tag(event.title) do |navbar| %>
+  <%= navbar.share_button url: event_url(event) %>
+  <%= navbar.button icons: { ios: "ellipsis.circle", android: "more_vert" } do |menu| %>
+    <%= menu.item "Edit event", href: edit_event_path(event), icons: { ios: "pencil", android: "edit" } %>
+    <% if hosts.empty? %>
+      <%= menu.item "Auto-assign", click: "#event_auto_assign", icons: { ios: "wand.and.stars", android: "auto_fix_high" } %>
+      <%= menu.item "Ranked suggestions", click: "#event_ranked_suggestions", icons: { ios: "list.number", android: "format_list_numbered" } %>
+    <% else %>
+      <%= menu.item "Reassign", click: "#event_reassign", icons: { ios: "arrow.triangle.2.circlepath", android: "swap_horiz" } %>
+      <%= menu.item "Add liaison", click: "#event_add_liaison", icons: { ios: "person.badge.plus", android: "person_add" } %>
+    <% end %>
+    <% if open %>
+      <%= menu.item "Mark complete", click: "#event_complete", icons: { ios: "checkmark.circle", android: "check_circle" } %>
+    <% end %>
+    <% if hosts.any? %>
+      <%= menu.item "Unassign all", click: "#event_unassign_all", icons: { ios: "person.crop.circle.badge.xmark", android: "person_remove" }, destructive: true %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% card_class = "bg-white border border-slate-200 rounded-xl overflow-hidden" %>
+<% eyebrow_class = "px-4 mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-500" %>
+<% icon_attrs = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" } %>
+
+<article class="pb-10">
+  <header class="bg-white border-b border-slate-200 px-4 pt-4 pb-4">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <%= event_status_badge(event, class_name: "native:text-[12px] native:px-2") %>
+      <span class="text-[12px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded"><%= event.event_type.name %></span>
+      <% if event.weekend? %>
+        <span class="text-[12px] font-medium text-lime-700 bg-lime-100 px-2 py-0.5 rounded">Weekend &times;1.5</span>
+      <% end %>
+      <span class="ml-auto text-[12px] text-slate-400 tabular-nums"><%= event.reference_code %></span>
+    </div>
+
+    <h1 class="mt-2.5 text-[22px] font-semibold leading-tight text-slate-900"><%= event.title %></h1>
+    <% if event.requester_organization.present? %>
+      <p class="mt-1 text-[15px] text-slate-500"><%= event.requester_organization %></p>
+    <% end %>
+
+    <div class="mt-4 space-y-2.5 text-[15px]">
+      <div class="flex items-start gap-3">
+        <%= tag.svg(**icon_attrs, class: "flex-none mt-0.5 text-slate-400") { tag.rect(x: 3, y: 4, width: 18, height: 18, rx: 2) + tag.path(d: "M16 2v4M8 2v4M3 10h18") } %>
+        <div>
+          <p class="font-medium text-slate-900"><%= event.starts_at.strftime("%A, %B %-d") %></p>
+          <p class="text-slate-500 tabular-nums"><%= event_time_window(event) %></p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <%= tag.svg(**icon_attrs, class: "flex-none mt-0.5 text-slate-400") { tag.path(d: "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z") + tag.circle(cx: 12, cy: 10, r: 3) } %>
+        <div class="min-w-0">
+          <% if event.venue_name.present? %>
+            <p class="font-medium text-slate-900"><%= event.venue_name %></p>
+          <% end %>
+          <p class="<%= event.venue_name.present? ? "text-slate-500" : "font-medium text-slate-900" %>"><%= event.address.presence || event.city %></p>
+        </div>
+      </div>
+    </div>
+
+    <%# Directions first and lime: it's what someone opens this screen for on the day. %>
+    <% tile_class = "flex-1 flex flex-col items-center justify-center gap-1 min-h-16 rounded-xl text-[13px] font-semibold" %>
+    <nav class="mt-4 flex gap-2" aria-label="Contact and directions">
+      <% if event.latitude && event.longitude %>
+        <%= link_to directions_url(event), class: "#{tile_class} bg-lime-400 active:bg-lime-500 text-brand-900", data: native_haptic_data(:impact) do %>
+          <%= tag.svg(**icon_attrs, width: 20, height: 20) { tag.path(d: "m3 11 19-9-9 19-2-8-8-2z") } %>
+          Directions
+        <% end %>
+      <% end %>
+      <% if event.requester_phone.present? %>
+        <%= link_to phone_link(event.requester_phone), class: "#{tile_class} bg-brand-50 active:bg-brand-100 text-brand-700",
+              aria: { label: "Call #{event.requester_name.presence || 'the requester'}" }, data: native_haptic_data(:impact) do %>
+          <%= tag.svg(**icon_attrs, width: 20, height: 20) { tag.path(d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z") } %>
+          Call
+        <% end %>
+        <%= link_to phone_link(event.requester_phone, scheme: "sms"), class: "#{tile_class} bg-brand-50 active:bg-brand-100 text-brand-700",
+              aria: { label: "Text #{event.requester_name.presence || 'the requester'}" }, data: native_haptic_data(:impact) do %>
+          <%= tag.svg(**icon_attrs, width: 20, height: 20) { tag.path(d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z") } %>
+          Text
+        <% end %>
+      <% end %>
+      <% if event.requester_email.present? %>
+        <%= link_to "mailto:#{event.requester_email}", class: "#{tile_class} bg-brand-50 active:bg-brand-100 text-brand-700",
+              aria: { label: "Email #{event.requester_name.presence || 'the requester'}" }, data: native_haptic_data(:impact) do %>
+          <%= tag.svg(**icon_attrs, width: 20, height: 20) { tag.rect(x: 2, y: 4, width: 20, height: 16, rx: 2) + tag.path(d: "m22 7-10 6L2 7") } %>
+          Email
+        <% end %>
+      <% end %>
+    </nav>
+  </header>
+
+  <div class="px-4 pt-6 space-y-6">
+    <section aria-labelledby="event-schedule">
+      <h2 id="event-schedule" class="<%= eyebrow_class %>">Schedule</h2>
+      <div class="<%= card_class %> divide-y divide-slate-100">
+        <%= render "events/fact_row", label: "On site", value: "#{event.prep_starts_at.strftime("%H:%M")}\u2013#{event.teardown_ends_at.strftime("%H:%M")}",
+              detail: "#{event.prep_minutes}m prep | #{event.teardown_minutes}m teardown" %>
+        <% if event.drive_time_minutes %>
+          <%= render "events/fact_row", label: "Leave by", value: event.implied_departure_time.strftime("%H:%M"),
+                detail: "#{format_drive_time(event.drive_time_minutes)} from #{event.drive_origin_event ? event.drive_origin_name : "HQ"}" %>
+        <% end %>
+        <% if event.travel_day? %>
+          <%= render "events/fact_row", label: "Travel day", value: event.travel_date.strftime("%a, %b %-d"), detail: "Overnight stay approved" %>
+        <% end %>
+        <%= render "events/fact_row", label: "Attendance",
+              value: event.estimated_attendees ? number_with_delimiter(event.estimated_attendees) : "Not given",
+              detail: event.audience.presence %>
+      </div>
+      <% if event.requires_second_liaison? && !event.co_staffed? %>
+        <p class="px-4 mt-1.5 text-[13px] text-amber-700">Over the co-staffing threshold: this event needs a second host.</p>
+      <% end %>
+    </section>
+
+    <section aria-labelledby="event-hosts">
+      <h2 id="event-hosts" class="<%= eyebrow_class %>">Host<%= "s" if hosts.size > 1 %></h2>
+      <div class="<%= card_class %>">
+        <%= render "events/hosts", event: event %>
+      </div>
+    </section>
+
+    <section aria-labelledby="event-driving">
+      <h2 id="event-driving" class="<%= eyebrow_class %>">Driving</h2>
+      <div class="<%= card_class %> divide-y divide-slate-100">
+        <% if event.drive_time_minutes || event.return_drive_time_minutes %>
+          <%= render "events/fact_row", label: "Round trip", value: round_trip_drive_summary(trip) || "Not yet calculated",
+                detail: ("Covers the whole trip, HQ and back" if trip.chained?) %>
+          <%= render "events/fact_row", label: "From", value: event.drive_origin_name,
+                detail: format_drive_time(event.drive_time_minutes) %>
+          <% if next_event %>
+            <%= link_to event_path(next_event), class: "flex items-center justify-between gap-4 px-4 py-3 min-h-12 active:bg-slate-100" do %>
+              <span class="flex-none text-[15px] text-slate-500">Then</span>
+              <span class="min-w-0 flex items-center gap-1 text-[15px] font-medium text-brand-700">
+                <span class="truncate"><%= next_event.title %></span>
+                <svg class="flex-none text-slate-300" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+            <% end %>
+          <% else %>
+            <%= render "events/fact_row", label: "Then", value: "Back to HQ", detail: format_drive_time(event.return_drive_time_minutes) %>
+          <% end %>
+        <% else %>
+          <%= render "events/fact_row", label: "Drive", value: "Not yet calculated",
+                detail: ("From #{event.drive_origin_name}" if event.drive_origin_event) %>
+        <% end %>
+      </div>
+    </section>
+
+    <% if event.event_material_items.any? %>
+      <section aria-labelledby="event-materials">
+        <h2 id="event-materials" class="<%= eyebrow_class %>">Materials &amp; equipment</h2>
+        <div class="<%= card_class %>">
+          <%= render "events/checklist", event: event %>
+        </div>
+      </section>
+    <% end %>
+
+    <section aria-labelledby="event-photos">
+      <%# No count here: uploads and deletes swap only the gallery below (a
+          Turbo Stream), so a count up here would go stale after the first one. %>
+      <h2 id="event-photos" class="<%= eyebrow_class %>">Photos</h2>
+      <div class="<%= card_class %>">
+        <%= render "events/photos/photos", event: event %>
+      </div>
+    </section>
+
+    <% if event.general_notes.present? %>
+      <section aria-labelledby="event-notes">
+        <h2 id="event-notes" class="<%= eyebrow_class %>">Notes</h2>
+        <div class="<%= card_class %> px-4 py-3">
+          <p class="text-[15px] leading-relaxed text-slate-700 whitespace-pre-line"><%= event.general_notes %></p>
+        </div>
+      </section>
+    <% end %>
+
+    <section aria-labelledby="event-requester">
+      <h2 id="event-requester" class="<%= eyebrow_class %>">Requester</h2>
+      <div class="<%= card_class %> divide-y divide-slate-100">
+        <%= render "events/fact_row", label: "Contact", value: event.requester_name.presence || "Not given",
+              detail: event.requester_organization.presence %>
+        <% if event.requester_phone.present? %>
+          <%= link_to phone_link(event.requester_phone), class: "flex items-center justify-between gap-4 px-4 py-3 min-h-12 active:bg-slate-100" do %>
+            <span class="flex-none text-[15px] text-slate-500">Phone</span>
+            <span class="text-[15px] font-medium text-brand-700 tabular-nums"><%= event.requester_phone %></span>
+          <% end %>
+        <% end %>
+        <% if event.requester_email.present? %>
+          <%= link_to "mailto:#{event.requester_email}", class: "flex items-center justify-between gap-4 px-4 py-3 min-h-12 active:bg-slate-100" do %>
+            <span class="flex-none text-[15px] text-slate-500">Email</span>
+            <span class="min-w-0 truncate text-[15px] font-medium text-brand-700"><%= event.requester_email %></span>
+          <% end %>
+        <% end %>
+      </div>
+      <p class="px-4 mt-1.5 text-[13px] text-slate-500">
+        Submitted <%= event.created_at.strftime("%b %-d, %Y") %> via <%= event.source.humanize.downcase %>
+      </p>
+    </section>
+
+    <section aria-labelledby="event-activity">
+      <h2 id="event-activity" class="<%= eyebrow_class %>">Activity</h2>
+      <div class="<%= card_class %> divide-y divide-slate-100">
+        <% event.notes.to_a.sort_by(&:created_at).reverse_each do |note| %>
+          <div class="px-4 py-3">
+            <p class="text-[14px] text-slate-700"><span class="font-medium text-slate-900"><%= note.author.short_name %>:</span> <%= note.body %></p>
+            <p class="text-[12px] text-slate-400 mt-0.5"><%= time_ago_in_words(note.created_at) %> ago</p>
+          </div>
+        <% end %>
+        <% event.activities.to_a.sort_by(&:created_at).reverse.first(10).each do |activity| %>
+          <div class="px-4 py-3">
+            <p class="text-[14px] text-slate-700">
+              <span class="font-medium text-slate-900"><%= activity.actor&.short_name || "System" %></span> <%= activity.action %>
+            </p>
+            <p class="text-[12px] text-slate-400 mt-0.5"><%= time_ago_in_words(activity.created_at) %> ago</p>
+          </div>
+        <% end %>
+        <% if event.activities.empty? && event.notes.empty? %>
+          <p class="px-4 py-3 text-[14px] text-slate-400">No activity yet.</p>
+        <% end %>
+      </div>
+    </section>
+
+    <% if open %>
+      <%= button_to "Mark complete", complete_event_path(event), method: :post, id: "event_complete",
+            form: { data: { turbo_confirm: "Mark this event as completed?" } },
+            data: native_haptic_data(:impact),
+            class: "w-full min-h-12 rounded-xl bg-brand-700 active:bg-brand-800 text-white text-[16px] font-semibold border-0 cursor-pointer" %>
+    <% end %>
+  </div>
+</article>

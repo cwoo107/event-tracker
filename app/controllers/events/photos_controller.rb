@@ -43,7 +43,7 @@ class Events::PhotosController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: turbo_stream.replace(helpers.dom_id(@event, :photos),
-                                                  partial: "events/photos/photos", locals: { event: @event, errors: errors }),
+                                                  partial: "events/photos/photos", locals: { event: @event, errors: errors, notice: notice }),
                status: status
       end
       format.html { redirect_to event_path(@event), errors.any? ? { alert: errors.to_sentence } : { notice: notice } }

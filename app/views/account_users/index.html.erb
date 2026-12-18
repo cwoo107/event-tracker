@@ -1,8 +1,11 @@
 <% content_for :title, "Account settings | USAN Event Liaison Tracker" %>
+<%# Several independent forms, each saving on its own, so no navbar Save. %>
+<%= native_form_tag %>
+<%= native_navbar_tag("Account settings") %>
 
 <div class="px-4 sm:px-6 py-6 sm:py-10">
-  <h1 class="text-xl font-semibold text-slate-900">Account settings</h1>
-  <p class="text-[13px] text-slate-500 mt-1 mb-8">
+  <h1 class="text-xl font-semibold text-slate-900 native:hidden">Account settings</h1>
+  <p class="text-[13px] text-slate-500 mt-1 native:mt-0 mb-8">
     Everyone here can sign in and manage this account's events and liaisons. Field liaisons are added from the
     <%= link_to "Liaisons", liaisons_path, class: "text-brand-700 hover:underline" %> screen instead.
   </p>
@@ -23,8 +26,7 @@
               state: Current.account.office_state, zip: Current.account.office_zip,
               latitude: Current.account.office_latitude, longitude: Current.account.office_longitude,
               address_placeholder: "4005 Port Chicago Hwy, Concord, CA 94520" %>
-        <%= submit_tag "Save home office",
-              class: "bg-brand-700 hover:bg-brand-800 text-white text-[13px] font-semibold px-4 py-2.5 rounded-md cursor-pointer border-0" %>
+        <%= submit_tag "Save home office", class: "#{btn_class(:primary)} max-sm:w-full" %>
       <% end %>
     </div>
   </section>
@@ -38,25 +40,31 @@
           <div class="w-8 h-8 rounded-full bg-brand-700 text-white text-[12px] font-semibold flex items-center justify-center flex-none">
             <%= user.initials %>
           </div>
-          <div class="flex-1">
+          <%# Below sm the name gets the first line to itself and the role
+              and Remove controls wrap under it. %>
+          <div class="flex-1 min-w-0 max-sm:basis-[calc(100%-2.75rem)]">
             <p class="text-[13px] font-medium text-slate-900"><%= user.name %></p>
-            <p class="text-[12px] text-slate-500"><%= user.email_address %></p>
+            <p class="text-[12px] text-slate-500 truncate"><%= user.email_address %></p>
           </div>
-          <% if user == Current.user %>
-            <span class="text-[11px] font-semibold uppercase tracking-wide px-2 py-1 rounded-md bg-slate-100 text-slate-600">
-              <%= membership.role %>
-            </span>
-            <span class="text-[12px] text-slate-400 w-16 text-right">You</span>
-          <% else %>
-            <%= form_with url: account_user_path(membership), method: :patch, data: { controller: "auto-submit" } do %>
-              <%= select_tag :role, options_for_select(AccountUsersController::MANAGEABLE_ROLES.map { |role| [role.humanize, role] }, membership.role),
-                    data: { action: "change->auto-submit#submit" },
-                    class: "text-[11px] font-semibold uppercase tracking-wide pl-2 pr-1 py-1 rounded-md bg-slate-100 text-slate-600 border-0 cursor-pointer" %>
+          <div class="flex items-center gap-3 max-sm:w-full max-sm:pl-11">
+            <% if user == Current.user %>
+              <span class="text-[11px] font-semibold uppercase tracking-wide px-2 py-1 rounded-md bg-slate-100 text-slate-600">
+                <%= membership.role %>
+              </span>
+              <span class="text-[12px] text-slate-400 w-16 text-right">You</span>
+            <% else %>
+              <%= form_with url: account_user_path(membership), method: :patch, data: { controller: "auto-submit" } do %>
+                <%= select_tag :role, options_for_select(AccountUsersController::MANAGEABLE_ROLES.map { |role| [role.humanize, role] }, membership.role),
+                      aria: { label: "#{user.name}'s role" },
+                      data: { action: "change->auto-submit#submit", **native_haptic_data(:selection) },
+                      class: "text-[11px] font-semibold uppercase tracking-wide pl-2 pr-1 py-1 rounded-md bg-slate-100 text-slate-600 border-0 cursor-pointer " \
+                             "native:normal-case native:tracking-normal native:min-h-11" %>
+              <% end %>
+              <%= button_to "Remove", account_user_path(membership), method: :delete,
+                    data: native_haptic_data(:warning, turbo_confirm: "Remove #{user.name}'s access to this account?"),
+                    class: "text-[12px] text-slate-400 hover:text-rose-600 bg-transparent border-0 cursor-pointer w-16 text-right native:min-h-11 native:text-[14px]" %>
             <% end %>
-            <%= button_to "Remove", account_user_path(membership), method: :delete,
-                  data: { turbo_confirm: "Remove #{user.name}'s access to this account?" },
-                  class: "text-[12px] text-slate-400 hover:text-rose-600 bg-transparent border-0 cursor-pointer w-16 text-right" %>
-          <% end %>
+          </div>
         </div>
       <% end %>
     </div>
@@ -76,11 +84,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <%= f.label :name, class: form_label_class %>
-            <%= f.text_field :name, class: form_field_class %>
+            <%= f.text_field :name, class: form_field_class, autocomplete: "off", autocapitalize: "words", enterkeyhint: "next" %>
           </div>
           <div>
             <%= f.label :email_address, "Email", class: form_label_class %>
-            <%= f.email_field :email_address, class: form_field_class %>
+            <%= f.email_field :email_address, class: form_field_class, autocomplete: "off", inputmode: "email", enterkeyhint: "next" %>
           </div>
         </div>
         <div>
@@ -88,8 +96,7 @@
           <%= select_tag :role, options_for_select(AccountUsersController::MANAGEABLE_ROLES.map { |role| [role.humanize, role] }),
                 class: form_field_class %>
         </div>
-        <%= f.submit "Add teammate",
-              class: "bg-brand-700 hover:bg-brand-800 text-white text-[13px] font-semibold px-4 py-2.5 rounded-md cursor-pointer border-0" %>
+        <%= f.submit "Add teammate", class: "#{btn_class(:primary)} max-sm:w-full" %>
       <% end %>
     </div>
   </section>

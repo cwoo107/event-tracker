@@ -8,7 +8,7 @@
   <% else %>
     <%= form_with url: google_calendar_connection_path, method: :patch, data: { turbo_frame: "_top" },
           class: "flex flex-wrap items-end gap-3" do %>
-      <div class="flex-1 min-w-[14rem]">
+      <div class="flex-1 min-w-0 sm:min-w-[14rem] max-sm:w-full">
         <%= label_tag :calendar_id, "Calendar to sync", class: form_label_class %>
         <%= select_tag :calendar_id,
               options_for_select(@calendars.map { |calendar| [ calendar.primary? ? "#{calendar.name} (primary)" : calendar.name, calendar.id ] },
@@ -17,7 +17,7 @@
         <p class="mt-1.5 text-[12px] text-slate-500">Switching calendars re-sends this account's events to the new one.</p>
       </div>
       <%= submit_tag @connection.calendar_id.present? ? "Switch calendar" : "Start syncing",
-            class: "#{btn_class(:primary)} mb-6" %>
+            class: "#{btn_class(:primary)} mb-6 max-sm:w-full max-sm:mb-0" %>
     <% end %>
   <% end %>
 <% end %>

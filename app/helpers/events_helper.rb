@@ -93,16 +93,10 @@ module EventsHelper
     AppCredentials.mapbox_access_token
   end
 
-  # Shared Tailwind classes for the intake form's text/select/number inputs,
-  # so every field looks the same without repeating the class string
-  # a dozen times in the view.
-  def form_field_class
-    "w-full px-3 py-2 text-[13px] rounded-md border border-slate-200 bg-white " \
-      "focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600"
-  end
-
-  def form_label_class
-    "block text-[13px] font-medium text-slate-700 mb-1"
+  # A phone number as typed on the request form, as a link the phone can
+  # act on: scheme "tel" to call, "sms" to text.
+  def phone_link(phone, scheme: "tel")
+    "#{scheme}:#{phone.gsub(/[^\d+]/, '')}"
   end
 
   # [label, id] pairs for the form's "Driving from" select - see

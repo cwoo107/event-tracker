@@ -1,0 +1,80 @@
+<% content_for :title, "Delete account | USAN Event Liaison Tracker" %>
+<%= native_navbar_tag("Delete account") %>
+<%= native_form_tag %>
+
+<div class="max-w-md mx-auto px-4 sm:px-6 py-6 sm:py-10 text-[13px] native:text-[15px] text-slate-700">
+  <h1 class="text-xl font-semibold text-slate-900 mb-1 native:hidden">Delete your account</h1>
+  <p class="text-slate-500 mb-6">
+    This permanently deletes the login for <span class="font-medium text-slate-700"><%= Current.user.email_address %></span>.
+    It can't be undone.
+  </p>
+
+  <% if flash[:alert].present? %>
+    <div class="mb-5"><%= flash_banner(:alert) %></div>
+  <% end %>
+
+  <section class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 mb-4">
+    <h2 class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">What's deleted</h2>
+    <ul class="py-3 pl-8 pr-4 space-y-1.5 list-disc marker:text-slate-300">
+      <li>Your name, email address, job title and password</li>
+      <li>Every signed-in session, on every device</li>
+      <li>Push notifications to your phones</li>
+      <li>Your liaison profile details: home city, region, skills, time off and load holds</li>
+    </ul>
+  </section>
+
+  <% if @user_deletion.departures.any? %>
+    <section class="bg-white border border-slate-200 rounded-lg mb-4">
+      <h2 class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-100">Your organizations</h2>
+      <ul class="divide-y divide-slate-100">
+        <% @user_deletion.departures.each do |departure| %>
+          <li class="px-4 py-3">
+            <p class="font-medium text-slate-900"><%= departure.account.name %></p>
+            <p class="mt-0.5 text-slate-500">
+              <% if departure.deletes_organization? %>
+                <span class="text-rose-700">Deleted too, with all of its events, photos, settings and reports.</span>
+                You're its only member, so nobody else could reach it again.
+              <% elsif departure.successor %>
+                You'll leave it, and <%= departure.successor.name %> becomes its admin so someone can still manage it.
+              <% elsif departure.leaves_without_admin? %>
+                You'll leave it with no admin: its liaisons keep working, but nobody can change its settings until
+                support restores an admin. To hand it over yourself, add a coordinator or another admin in Account
+                settings first.
+              <% else %>
+                You'll leave it. Everything else there stays as it is.
+              <% end %>
+            </p>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if @user_deletion.departures.reject(&:deletes_organization?).any? %>
+    <section class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 mb-6">
+      <h2 class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">What stays with organizations you leave</h2>
+      <ul class="py-3 pl-8 pr-4 space-y-1.5 list-disc marker:text-slate-300">
+        <li>Events you hosted, notes you left and changes you made stay in their records, shown as
+          &ldquo;<%= UserDeletion::FORMER_MEMBER_NAME %>&rdquo; instead of your name.</li>
+        <li>Photos you added to events stay with those events.</li>
+        <li>Upcoming events you're hosting go back to Requests to be reassigned.</li>
+        <li>A Google Calendar you connected stays connected for the organization. You can revoke this app's access
+          from your Google Account at any time.</li>
+      </ul>
+    </section>
+  <% end %>
+
+  <%= form_with url: user_deletion_path, method: :post, class: "space-y-4" do |f| %>
+    <div>
+      <%= f.label :password, "Enter your password to confirm", class: form_label_class %>
+      <%= f.password_field :password, required: true, autocomplete: "current-password", maxlength: 72,
+            class: form_field_class %>
+    </div>
+    <%= f.button "Delete my account",
+          data: { turbo_confirm: "Delete your account? This can't be undone." },
+          class: "w-full bg-rose-600 hover:bg-rose-700 active:bg-rose-700 text-white text-[13px] font-semibold px-4 py-2.5 " \
+                 "rounded-md cursor-pointer border-0 #{UiHelper::NATIVE_TOUCH_TARGET}" %>
+  <% end %>
+
+  <%= link_to "Keep my account", root_path, class: "native-hidden block text-center #{btn_class(:quiet)} mt-4" %>
+</div>

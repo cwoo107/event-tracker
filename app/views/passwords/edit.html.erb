@@ -1,19 +1,24 @@
-<% content_for :title, "Set a new password - USAN Event Liaison Tracker" %>
+<% content_for :title, "Set a new password | USAN Event Liaison Tracker" %>
+<%= native_auth_screen_tags %>
 
-<div class="max-w-sm mx-auto px-6 py-10 sm:py-16">
-  <h1 class="text-xl font-semibold text-slate-900 mb-1">Set a new password</h1>
-  <p class="text-[13px] text-slate-500 mb-6">For <%= @user.email_address %></p>
+<% content_for :auth_footer do %>
+  <%= link_to "Back to sign in", new_session_path, class: "py-1 native:py-2 font-medium text-brand-700 hover:text-brand-800" %>
+<% end %>
 
+<%= render layout: "sessions/screen", locals: { title: "Set a new password", subtitle: "For #{@user.email_address}" } do %>
   <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-4" do |f| %>
+    <%# Lets password managers file the new password under the right login. %>
+    <input type="email" value="<%= @user.email_address %>" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true" readonly>
     <div>
       <%= f.label :password, "New password", class: form_label_class %>
-      <%= f.password_field :password, required: true, autofocus: true, autocomplete: "new-password", class: form_field_class %>
+      <%= f.password_field :password, required: true, autofocus: true, maxlength: 72, autocomplete: "new-password",
+            enterkeyhint: "next", class: form_field_class %>
     </div>
     <div>
       <%= f.label :password_confirmation, "Confirm password", class: form_label_class %>
-      <%= f.password_field :password_confirmation, required: true, autocomplete: "new-password", class: form_field_class %>
+      <%= f.password_field :password_confirmation, required: true, maxlength: 72, autocomplete: "new-password",
+            enterkeyhint: "done", class: form_field_class %>
     </div>
-    <%= f.submit "Update password",
-          class: "w-full bg-brand-700 hover:bg-brand-800 text-white text-[13px] font-semibold px-4 py-2.5 rounded-md cursor-pointer border-0" %>
+    <%= f.submit "Update password", class: "w-full #{btn_class(:primary)}" %>
   <% end %>
-</div>
+<% end %>

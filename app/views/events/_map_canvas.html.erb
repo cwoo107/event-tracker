@@ -1,3 +1,7 @@
+<%# In the app (map.html+native.erb) the filter chips float along the top
+    edge, so the liaison key drops below them, and the HQ card is left off:
+    the radius rings around HQ already say where it is, and a phone map
+    needs the room. %>
 <div id="site-map-wrapper"
      data-controller="mapbox"
      data-mapbox-access-token-value="<%= mapbox_access_token %>"
@@ -11,7 +15,7 @@
      style="position: absolute; top: 0; right: 0; bottom: 0; left: 0;">
   <div data-mapbox-target="canvas" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0;"></div>
 
-  <div style="position: absolute; top: 16px; left: 16px; width: 192px; pointer-events: none;"
+  <div style="position: absolute; top: <%= native_app? ? "64px" : "16px" %>; left: <%= native_app? ? "12px" : "16px" %>; width: 192px; pointer-events: none;"
        class="bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-sm p-3" data-controller="key-panel">
     <button type="button" data-action="click->key-panel#toggle" style="pointer-events: auto;"
             class="w-full flex items-center justify-between gap-2 border-0 bg-transparent p-0 cursor-pointer">
@@ -47,7 +51,7 @@
   </div>
 
   <div style="position: absolute; bottom: 16px; left: 16px; pointer-events: none;"
-       class="bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-sm px-3 py-2 flex items-center gap-4 text-[12px]">
+       class="native:hidden bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-sm px-3 py-2 flex items-center gap-4 text-[12px]">
     <div><p class="text-slate-400">HQ</p><p class="font-medium text-slate-700"><%= Current.account.office_address || link_to("Set home office", edit_settings_path, class: "underline", style: "pointer-events: auto;") %></p></div>
     <div class="h-6 w-px bg-slate-200"></div>
     <div><p class="text-slate-400">Radius rings</p><p class="font-medium text-slate-700">45 / 90 / 150 min (approx.)</p></div>

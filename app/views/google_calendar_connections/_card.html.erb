@@ -1,4 +1,14 @@
-<%# Google Calendar sync card on the Account settings screen (admins only - the whole screen is). %>
+<%# Google Calendar sync card on the Account settings screen (admins only - the whole screen is).
+
+    Connecting (and reconnecting) is web-only. Google's consent screen
+    can't run in the app's web view, so the app would open it in an in-app
+    browser - which has none of the app's cookies, so Google's redirect back
+    to our callback arrives signed out and without the OAuth state, and the
+    connection fails. Ruby Native's OAuth support is for signing in, not for
+    linking an account to an existing session. It's a one-time admin setup,
+    so the app points to the web for it; choosing a calendar, syncing and
+    disconnecting all work here. %>
+<% web_hint = "Open Account settings on the web (#{request.host}) on a computer" %>
 <section id="google-calendar" class="mt-8">
   <h2 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-3">Google Calendar</h2>
   <p class="text-[12px] text-slate-500 mb-3">
@@ -14,8 +24,12 @@
       </p>
     <% elsif connection.nil? %>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-[13px] text-slate-500">Not connected. You'll sign in with Google and pick which calendar to use.</p>
-        <%= link_to "Connect Google Calendar", new_google_calendar_connection_path, data: { turbo: false }, class: btn_class(:primary) %>
+        <% if native_app? %>
+          <p class="text-[13px] text-slate-500">Not connected. <%= web_hint %> to connect Google Calendar.</p>
+        <% else %>
+          <p class="text-[13px] text-slate-500">Not connected. You'll sign in with Google and pick which calendar to use.</p>
+          <%= link_to "Connect Google Calendar", new_google_calendar_connection_path, data: { turbo: false }, class: btn_class(:primary) %>
+        <% end %>
       </div>
     <% else %>
       <div class="space-y-4">
@@ -44,7 +58,11 @@
         <% if connection.needs_reconnect? %>
           <div class="flex flex-wrap items-center justify-between gap-3 text-[12px] text-amber-700 bg-amber-50 rounded-md px-2.5 py-1.5">
             <span><%= connection.last_sync_error %></span>
-            <%= link_to "Reconnect", new_google_calendar_connection_path, data: { turbo: false }, class: btn_class(:text) %>
+            <% if native_app? %>
+              <span><%= web_hint %> to reconnect.</span>
+            <% else %>
+              <%= link_to "Reconnect", new_google_calendar_connection_path, data: { turbo: false }, class: btn_class(:text) %>
+            <% end %>
           </div>
         <% elsif connection.last_sync_error.present? %>
           <p class="text-[12px] text-rose-700 bg-rose-50 rounded-md px-2.5 py-1.5">
@@ -60,11 +78,12 @@
 
         <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-100">
           <% if connection.syncable? %>
-            <%= button_to "Sync now", sync_google_calendar_connection_path, class: btn_class(:secondary) %>
+            <%= button_to "Sync now", sync_google_calendar_connection_path, class: "#{btn_class(:secondary)} native:min-h-11 native:px-4",
+                  data: native_haptic_data(:impact) %>
           <% end %>
           <%= button_to "Disconnect", google_calendar_connection_path, method: :delete,
-                data: { turbo_confirm: "Disconnect Google Calendar? Events already in Google stay there but stop updating, and Google events disappear from the calendar here." },
-                class: btn_class(:danger) %>
+                data: native_haptic_data(:warning, turbo_confirm: "Disconnect Google Calendar? Events already in Google stay there but stop updating, and Google events disappear from the calendar here."),
+                class: "#{btn_class(:danger)} native:min-h-11 native:text-[14px]" %>
         </div>
       </div>
     <% end %>

@@ -58,6 +58,18 @@ RSpec.describe Liaison, type: :model do
     end
   end
 
+  describe "#upcoming_time_offs" do
+    it "is time off that hasn't ended by the reference date, soonest first" do
+      liaison = create(:liaison)
+      later = create(:liaison_time_off, liaison: liaison, starts_on: Date.new(2027, 5, 1), ends_on: Date.new(2027, 5, 7))
+      current = create(:liaison_time_off, liaison: liaison, starts_on: Date.new(2027, 3, 8), ends_on: Date.new(2027, 3, 10))
+      create(:liaison_time_off, liaison: liaison, starts_on: Date.new(2027, 3, 1), ends_on: Date.new(2027, 3, 9))
+      create(:liaison_time_off, starts_on: Date.new(2027, 3, 10), ends_on: Date.new(2027, 3, 12))
+
+      expect(liaison.upcoming_time_offs(reference_date: Date.new(2027, 3, 10))).to eq([ current, later ])
+    end
+  end
+
   describe "#annual_target" do
     it "is the org-wide weekly target multiplied by available weeks" do
       create(:assignment_setting, work_weeks_per_year: 46, weekly_target: 2)

@@ -1,0 +1,38 @@
+<% content_for :title, "Today | USAN Event Liaison Tracker" %>
+<%= native_navbar_tag("Today") do |navbar| %>
+  <% navbar.button "New event request", icon: "plus", icons: { android: "add" }, href: new_event_path %>
+<% end %>
+
+<% schedule_shown = @briefing.show_schedule? %>
+<% operations = @briefing.operations %>
+<% both = schedule_shown && operations %>
+
+<div class="px-4 sm:px-6 py-6 sm:py-8">
+  <header class="mb-6">
+    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500"><%= @briefing.today.strftime("%A, %B %-d") %></p>
+    <h1 class="text-xl font-semibold text-slate-900 mt-1"><%= @briefing.greeting %>, <%= @briefing.first_name %></h1>
+    <% summary = today_summary(@briefing) %>
+    <% if summary.present? %>
+      <p class="text-[13px] text-slate-500 mt-1"><%= summary %></p>
+    <% end %>
+  </header>
+
+  <%# One column per role when someone both hosts and coordinates; on its
+      own, each section spreads across both columns itself. On a phone it's
+      one stack, led by whichever matters more right now. %>
+  <div class="grid grid-cols-1 gap-8 <%= "lg:grid-cols-2 lg:gap-6" if both %> items-start">
+    <% if schedule_shown %>
+      <div class="min-w-0 <%= "order-2 lg:order-1" if both && !@briefing.schedule_first? %>">
+        <%= render "today/my_schedule", briefing: @briefing, schedule: @briefing.schedule, split: !both %>
+      </div>
+    <% end %>
+    <% if operations %>
+      <div class="min-w-0 <%= "order-1 lg:order-2" if both && !@briefing.schedule_first? %>">
+        <%= render "today/operations", operations: operations, split: !both %>
+      </div>
+    <% end %>
+    <% if !schedule_shown && !operations %>
+      <%= render "today/empty_schedule", briefing: @briefing %>
+    <% end %>
+  </div>
+</div>

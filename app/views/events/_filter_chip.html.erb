@@ -1,0 +1,22 @@
+<%#
+  A select dressed as a filter chip, for the filter rows on the events
+  screens in the app. Tapping it opens the phone's own picker. Locals:
+    f       - the filter form builder
+    field   - the param (:liaison, :type, :status, :when)
+    options - <option> tags
+    label   - accessible name
+    default - the value that means "no filter" ("all" or "upcoming"); any
+              other choice fills the chip in brand green. That's read off
+              the selected <option> in CSS (event_filter_chip_class), so it
+              stays right on the map, where a filter change redraws only
+              the markers and this form never re-renders.
+  A select is as wide as its longest option, so the chip is capped: one
+  long liaison name would otherwise push every other chip off screen.
+%>
+<label class="<%= event_filter_chip_class(default) %>">
+  <span class="sr-only"><%= label %></span>
+  <%= f.select field, options, {}, id: nil, data: { action: "change->auto-submit#submit", **native_haptic_data(:selection) },
+        class: "appearance-none max-w-48 truncate h-full pl-3.5 pr-8 bg-transparent border-0 rounded-full text-[15px] font-medium text-inherit focus:outline-none" %>
+  <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-60" width="12" height="12" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</label>

@@ -1,0 +1,99 @@
+<% content_for :title, "More | USAN Event Liaison Tracker" %>
+<%= native_navbar_tag("More") %>
+
+<% group_class = "bg-white border border-slate-200 rounded-xl overflow-hidden" %>
+<% eyebrow_class = "px-4 mb-1.5 text-[11px] native:text-[12px] font-semibold uppercase tracking-wide text-slate-500" %>
+<% footnote_class = "px-4 mt-1.5 text-[12px] native:text-[13px] text-slate-500" %>
+
+<div class="px-4 sm:px-6 py-6 sm:py-8 native:pt-4 native:pb-8">
+  <h1 class="text-xl font-semibold text-slate-900 mb-5 native:hidden">More</h1>
+
+  <section aria-label="Signed in as" class="<%= group_class %> flex items-center gap-4 p-4 mb-6">
+    <div class="flex-none w-14 h-14 rounded-full bg-brand-700 text-white text-[18px] font-semibold flex items-center justify-center" aria-hidden="true">
+      <%= Current.user.initials %>
+    </div>
+    <div class="min-w-0">
+      <p class="text-[16px] native:text-[18px] font-semibold text-slate-900 truncate"><%= Current.user.name %></p>
+      <% if Current.user.job_title.present? %>
+        <p class="text-[13px] native:text-[15px] text-slate-500 truncate"><%= Current.user.job_title %></p>
+      <% end %>
+      <p class="mt-1 flex items-center gap-2 min-w-0 text-[12px] native:text-[13px] text-slate-500">
+        <span class="truncate"><%= Current.account.name %></span>
+        <% if (role = more_role_label(@membership)) %>
+          <span class="flex-none text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-50 text-brand-700"><%= role %></span>
+        <% end %>
+      </p>
+    </div>
+  </section>
+
+  <%# grid-cols-1 (minmax(0, 1fr)), not the implicit auto column: a long
+      organization name in "Switch to ..." would otherwise widen the column
+      past the screen instead of truncating. %>
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
+    <div class="space-y-6">
+      <section>
+        <h2 class="<%= eyebrow_class %>">Workspace</h2>
+        <ul class="<%= group_class %>">
+          <% if @liaison %>
+            <%= render "more/row", label: "My liaison profile", icon: :profile, tone: :brand, href: liaison_path(@liaison) %>
+          <% end %>
+          <%= render "more/row", label: "Liaisons", icon: :liaisons, tone: :brand, href: liaisons_path %>
+          <%= render "more/row", label: "Dashboard", icon: :dashboard, tone: :accent, href: dashboard_path %>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="<%= eyebrow_class %>">Settings</h2>
+        <ul class="<%= group_class %>">
+          <%= render "more/row", label: "Assignment settings", icon: :assignment_settings, tone: :neutral, href: edit_settings_path %>
+          <% if Current.admin? %>
+            <%= render "more/row", label: "Account settings", icon: :account_settings, tone: :neutral, href: account_users_path %>
+          <% end %>
+        </ul>
+      </section>
+    </div>
+
+    <div class="space-y-6">
+      <section>
+        <h2 class="<%= eyebrow_class %>">Organization</h2>
+        <ul class="<%= group_class %>">
+          <% @other_accounts.each do |account| %>
+            <%= render "more/row", label: "Switch to #{account.name}", icon: :switch_account, tone: :accent,
+                  action: account_switches_path(account_id: account.id), data: native_haptic_data(:selection) %>
+          <% end %>
+          <%= render "more/row", label: "Create new organization", icon: :new_account, tone: :lime, href: new_account_path %>
+        </ul>
+        <p class="<%= footnote_class %>">You're working in <%= Current.account.name %>.</p>
+      </section>
+
+      <section>
+        <h2 class="<%= eyebrow_class %>">About</h2>
+        <ul class="<%= group_class %>">
+          <%= render "more/row", label: "Privacy policy", icon: :privacy, tone: :neutral, href: privacy_path %>
+        </ul>
+      </section>
+
+      <section>
+        <ul class="<%= group_class %>">
+          <%= render "more/row", label: "Sign out", icon: :sign_out, tone: :neutral, destructive: true,
+                action: session_path, method: :delete, confirm: "Sign out of USAN Events on this device?",
+                data: native_haptic_data(:warning) %>
+        </ul>
+      </section>
+
+      <section class="pt-4">
+        <ul class="<%= group_class %>">
+          <%= render "more/row", label: "Delete my account", icon: :delete_account, tone: :danger, destructive: true,
+                href: new_user_deletion_path, data: native_haptic_data(:warning) %>
+        </ul>
+        <p class="<%= footnote_class %>">Permanently removes your login. You'll be asked to confirm first.</p>
+      </section>
+
+      <% if native_app_version %>
+        <p class="text-center text-[12px] text-slate-400">
+          USAN Events <%= native_app_version %><%= " (#{native_app_build})" if native_app_build %>
+        </p>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,8 +1,11 @@
 <%# frame: "event_detail" (map screen - saving reloads the whole page) or
     "modal" (calendar pop-up - the form submits inside the pop-up, so
-    errors re-render there; see EventsController#update). %>
+    errors re-render there; see EventsController#update).
+    In the app (edit.html+native.erb) this is a native modal: its navbar
+    carries the title and the Save button (which clicks the hidden submit
+    here), and the modal's own close button replaces Cancel. %>
 <% frame = local_assigns.fetch(:frame, "event_detail") %>
-<div class="<%= "sticky top-0 z-10 bg-white" if frame == "modal" %> px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+<div class="<%= "sticky top-0 z-10 bg-white" if frame == "modal" %> px-5 py-4 border-b border-slate-100 flex items-center justify-between native:hidden">
   <%= tag.p "Edit event", id: ("modal_title" if frame == "modal"), class: "text-[15px] font-semibold text-slate-900" %>
   <%= link_to event_path(event), data: { turbo_frame: frame },
         class: "text-slate-400 hover:text-slate-600 text-lg leading-none", aria: { label: "Cancel" } do %>
@@ -10,9 +13,9 @@
   <% end %>
 </div>
 
-<%= form_with model: event, url: event_path(event), method: :patch, data: { turbo_frame: (frame == "modal" ? "modal" : "_top") }, class: "p-4 space-y-8" do |f| %>
+<%= form_with model: event, url: event_path(event), method: :patch, data: { turbo_frame: (frame == "modal" ? "modal" : "_top") }, class: "p-4 space-y-8 native:py-5" do |f| %>
   <% if event.errors.any? %>
-    <div class="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-[13px] text-rose-700">
+    <div class="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-[13px] native:text-[15px] text-rose-700" role="alert">
       <p class="font-medium mb-1">Fix the following before saving:</p>
       <ul class="list-disc list-inside space-y-0.5">
         <% event.errors.full_messages.each do |message| %>
@@ -29,19 +32,23 @@
     <div class="divide-y divide-slate-100 border border-slate-200 rounded-lg">
       <% Current.account.material_items.active.order(:name).each do |material| %>
         <% existing = event.event_material_items.find { |item| item.material_item_id == material.id } %>
-        <div class="flex items-center gap-2 px-3 py-2">
-          <%= check_box_tag "materials[#{material.id}][checked]", "1", existing&.checked? || false,
-                class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30" %>
-          <span class="flex-1 text-[13px] text-slate-700"><%= material.name %></span>
-          <%= number_field_tag "materials[#{material.id}][quantity]", existing&.quantity || 1, min: 0,
-                class: "w-16 text-[12px] border border-slate-200 rounded-md px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600" %>
+        <div class="flex items-center gap-2 px-3 py-2 native:min-h-14">
+          <%# A label, so the item's name is part of the tap target. %>
+          <label class="flex-1 flex items-center gap-2 native:gap-3 cursor-pointer">
+            <%= check_box_tag "materials[#{material.id}][checked]", "1", existing.present?,
+                  class: "rounded border-slate-300 text-brand-600 focus:ring-brand-600/30 native:size-5" %>
+            <span class="flex-1 text-[13px] native:text-[16px] text-slate-700"><%= material.name %></span>
+          </label>
+          <%= number_field_tag "materials[#{material.id}][quantity]", existing&.quantity || 1, min: 0, inputmode: "numeric",
+                aria: { label: "#{material.name} quantity" },
+                class: "w-16 native:w-20 native:py-2 text-[12px] border border-slate-200 rounded-md px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600" %>
         </div>
       <% end %>
     </div>
   </section>
 
-  <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+  <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 native-hidden">
     <%= link_to "Cancel", event_path(event), data: { turbo_frame: frame }, class: btn_class(:quiet) %>
-    <%= f.submit "Save changes", class: btn_class(:primary) %>
+    <%= f.submit "Save changes", id: "event_form_submit", class: btn_class(:primary) %>
   </div>
 <% end %>

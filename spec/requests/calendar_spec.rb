@@ -93,6 +93,75 @@ RSpec.describe "Calendar", type: :request do
       end
     end
 
+    describe "the phone layout" do
+      let(:phone) { Nokogiri::HTML(response.body).at_css("turbo-frame#calendar_phone") }
+
+      it "is one frame of tappable days that reload only the frame, with the chosen day's agenda" do
+        event = create(:event, account: account, title: "Chico expo", city: "Chico", starts_at: at("2027-03-18", 9), ends_at: at("2027-03-18", 11))
+        event.assign_to!(liaison, by: admin)
+        create(:event, account: account, title: "Other day", starts_at: at("2027-03-19", 9), ends_at: at("2027-03-19", 11))
+
+        get calendar_path(year: 2027, month: 3, day: "2027-03-18")
+
+        expect(phone["target"]).to eq("_top")
+        day = phone.at_css("a[href='#{calendar_path(year: 2027, month: 3, day: "2027-03-18")}']")
+        expect(day["data-turbo-frame"]).to eq("calendar_phone")
+        expect(day["aria-current"]).to eq("date")
+        expect(day["aria-label"]).to eq("Thursday, March 18, 1 item")
+        expect(day.css("span[style*='#{liaison.color}']").size).to eq(1)
+
+        agenda = phone.at_css("section[aria-labelledby='calendar-agenda-heading']")
+        expect(agenda.text).to include("Thursday, March 18", "Chico expo", "Chico")
+        expect(agenda.text).not_to include("Other day")
+        expect(agenda.at_css("a[href='#{event_path(event)}']")).to be_present
+        expect(agenda.at_css("a#calendar-new-event")["href"]).to eq(new_event_path(date: "2027-03-18"))
+      end
+
+      it "lists travel days and opens Google items in their pop-up" do
+        create(:google_calendar_connection, account: account)
+        external = create(:external_calendar_event, account: account, title: "Board meeting", starts_at: at("2027-03-10", 9), ends_at: at("2027-03-10", 10))
+        create(:event, account: account, title: "Chico expo", starts_at: at("2027-03-11", 10), ends_at: at("2027-03-11", 12),
+                       overnight_approved: true, travel_date: Date.new(2027, 3, 10))
+
+        get calendar_path(year: 2027, month: 3, day: "2027-03-10")
+
+        agenda = phone.at_css("section[aria-labelledby='calendar-agenda-heading']")
+        expect(agenda.text).to include("Travel to Chico expo", "Travel day", "Board meeting", ExternalCalendarEvent::SOURCE_LABEL)
+        expect(agenda.at_css("a[href='#{external_calendar_event_path(external)}']")["data-turbo-frame"]).to eq("modal")
+      end
+
+      # The app has no pop-up; aimed at a missing "modal" frame, the link
+      # would load into calendar_phone and fail with "Content missing".
+      it "opens Google items as their own screen in the app" do
+        create(:google_calendar_connection, account: account)
+        external = create(:external_calendar_event, account: account, title: "Board meeting", starts_at: at("2027-03-10", 9), ends_at: at("2027-03-10", 10))
+
+        get calendar_path(year: 2027, month: 3, day: "2027-03-10"), headers: { "User-Agent" => "Ruby Native iOS/1.0/1 iOS/26.0/23A RubyNative/0.21.4" }
+
+        link = phone.at_css("section[aria-labelledby='calendar-agenda-heading'] a[href='#{external_calendar_event_path(external)}']")
+        expect(link["data-turbo-frame"]).to be_nil
+      end
+
+      it "steps months and filters hosts inside the frame, keeping the filter" do
+        get calendar_path(year: 2027, month: 3, liaison: liaison.id)
+
+        next_month = phone.at_css("a[aria-label='Next month']")
+        expect(next_month["href"]).to eq(calendar_path(year: 2027, month: 4, liaison: liaison.id))
+        expect(next_month["data-turbo-frame"]).to eq("calendar_phone")
+        expect(next_month["data-turbo-action"]).to eq("replace")
+        expect(phone.at_css("nav a[data-turbo-frame='calendar_phone']")).to be_present
+      end
+
+      it "doesn't promote frame visits to history in the app, and adds events from the navbar" do
+        get calendar_path(year: 2027, month: 3, day: "2027-03-18"), headers: { "User-Agent" => "Ruby Native iOS/1.0/1 iOS/26.0/23A RubyNative/0.21.4" }
+
+        expect(phone.at_css("a[aria-label='Next month']")["data-turbo-action"]).to be_nil
+        button = Nokogiri::HTML(response.body).at_css("[data-native-navbar='Calendar'] [data-native-button]")
+        expect(button["data-native-click"]).to eq("#calendar-new-event")
+        expect(phone.at_css("#calendar-new-event").ancestors("div").first["class"]).to include("native-hidden")
+      end
+    end
+
     it "never shows another account's events" do
       create(:event, account: create(:account), title: "Elsewhere", starts_at: at("2027-03-10", 10), ends_at: at("2027-03-10", 12))
 
@@ -124,10 +193,10 @@ RSpec.describe "Calendar", type: :request do
       expect(response.body).to include("Nothing on the calendar this day.")
     end
 
-    it "redirects to the month outside the pop-up" do
+    it "redirects to the month, open on that day's agenda, outside the pop-up" do
       get calendar_day_path("2027-03-10", liaison: liaison.id)
 
-      expect(response).to redirect_to(calendar_path(year: 2027, month: 3, liaison: liaison.id))
+      expect(response).to redirect_to(calendar_path(year: 2027, month: 3, day: "2027-03-10", liaison: liaison.id))
     end
 
     it "404s an impossible date" do

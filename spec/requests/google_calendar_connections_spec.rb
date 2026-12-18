@@ -57,6 +57,28 @@ RSpec.describe "Google Calendar connection", type: :request do
       expect(response.body).to include("google_calendar_choices", "Me (primary)", "Team events", "Switch calendar")
     end
 
+    context "in the app" do
+      let(:native) { { "User-Agent" => "Ruby Native iOS/1.0/1 iOS/26.0/23A RubyNative/0.21.4" } }
+
+      # Google's redirect back would land in an in-app browser without the
+      # app's session, so the round trip can't complete there.
+      it "points to the web for connecting instead of starting an OAuth flow that can't finish" do
+        get account_users_path, headers: native
+
+        expect(response.body).to include("on a computer to connect Google Calendar")
+        expect(response.body).not_to include(new_google_calendar_connection_path)
+      end
+
+      it "still manages an existing connection, pointing to the web only to reconnect" do
+        create(:google_calendar_connection, account: account).mark_needs_reconnect!
+
+        get account_users_path, headers: native
+
+        expect(response.body).to include("on a computer to reconnect", "Disconnect")
+        expect(response.body).not_to include(new_google_calendar_connection_path)
+      end
+    end
+
     it "asks for a reconnect when access was revoked" do
       create(:google_calendar_connection, account: account).mark_needs_reconnect!
 

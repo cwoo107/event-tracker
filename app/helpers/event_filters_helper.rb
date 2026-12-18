@@ -14,10 +14,11 @@ module EventFiltersHelper
     STATUS_LABELS.fetch(status, status.humanize)
   end
 
-  def event_status_badge(event)
+  # class_name: extra classes, e.g. a larger size on the event screen in the app.
+  def event_status_badge(event, class_name: nil)
     tag.span event_status_label(event.status),
-             class: "text-[11px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap " \
-                    "#{STATUS_BADGE_CLASSES.fetch(event.status, STATUS_BADGE_CLASSES['unassigned'])}"
+             class: [ "text-[11px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap",
+                      STATUS_BADGE_CLASSES.fetch(event.status, STATUS_BADGE_CLASSES["unassigned"]), class_name ]
   end
 
   # <option>s for the liaison filter select: All / Unassigned, then each
@@ -69,8 +70,24 @@ module EventFiltersHelper
                          "has-[:checked]:bg-brand-700 has-[:checked]:border-brand-700 has-[:checked]:text-white " \
                          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600/30".freeze
 
+  # The app's filter chips (events/_filter_chip.html.erb): filled once the
+  # select holds anything but its default. Spelled out per default value so
+  # Tailwind can see every class.
+  FILTER_CHIP_CLASS = "relative flex-none flex items-center h-10 rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm " \
+                      "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600/30".freeze
+  FILTER_CHIP_ACTIVE_CLASSES = {
+    "all" => "has-[option:checked:not([value=all])]:bg-brand-700 has-[option:checked:not([value=all])]:border-brand-700 " \
+             "has-[option:checked:not([value=all])]:text-white",
+    "upcoming" => "has-[option:checked:not([value=upcoming])]:bg-brand-700 has-[option:checked:not([value=upcoming])]:border-brand-700 " \
+                  "has-[option:checked:not([value=upcoming])]:text-white"
+  }.freeze
+
   def event_filter_pill_class
     FILTER_PILL_CLASS
+  end
+
+  def event_filter_chip_class(default)
+    "#{FILTER_CHIP_CLASS} #{FILTER_CHIP_ACTIVE_CLASSES.fetch(default)}"
   end
 
   def event_filter_segment_class

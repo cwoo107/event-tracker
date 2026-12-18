@@ -1,0 +1,28 @@
+<%#
+  Ranked suggestions in the app: a native modal over the event screen
+  (its links carry data-native-presentation="modal"; the tag below covers
+  a reload). Assigning closes it and refreshes the event underneath - see
+  EventsController#assign_candidate.
+%>
+<% title = { "add" => "Add a liaison" }.fetch(@candidate_mode, @event.active_assignments.any? ? "Reassign" : "Ranked suggestions") %>
+<% content_for :title, "#{title} | USAN Event Liaison Tracker" %>
+<%= native_presentation_tag :modal %>
+<%= native_navbar_tag(title) %>
+
+<div class="px-4 pt-4 pb-8">
+  <p class="px-1 text-[15px] font-semibold text-slate-900"><%= @event.title %></p>
+  <p class="px-1 mt-0.5 mb-4 text-[13px] text-slate-500">
+    <%= @event.starts_at.strftime("%a, %b %-d") %> | <%= event_time_window(@event) %> | <%= @event.city %>.
+    Best fit first, scored on the account's assignment weights.
+  </p>
+
+  <% if @ranking.candidates.any? %>
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+      <% @ranking.candidates.each do |candidate| %>
+        <%= render "events/candidate", event: @event, candidate: candidate, weights: @weights, mode: @candidate_mode %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="px-1 text-[15px] text-slate-500">No active liaisons available to rank.</p>
+  <% end %>
+</div>

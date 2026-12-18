@@ -1,0 +1,11 @@
+<%# One label/value row in a card on the event screen in the app, iOS
+    Settings style. detail: an optional second line under the value. %>
+<div class="flex items-start justify-between gap-4 px-4 py-3 min-h-12">
+  <p class="flex-none text-[15px] text-slate-500"><%= label %></p>
+  <div class="min-w-0 text-right">
+    <p class="text-[15px] font-medium text-slate-900 tabular-nums"><%= value %></p>
+    <% if local_assigns[:detail].present? %>
+      <p class="text-[13px] text-slate-500 mt-0.5"><%= detail %></p>
+    <% end %>
+  </div>
+</div>

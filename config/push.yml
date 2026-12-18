@@ -1,0 +1,37 @@
+# Action Push Native delivery credentials, read from environment
+# variables (set on Hatchbox) rather than credentials.yml.enc.
+#
+# A platform only appears here once ALL of its variables are set. That's
+# what turns it on: ApplicationPushNotification.configured_platforms reads
+# the platforms present in this file, and devices on any other platform are
+# never sent to - so with nothing set (no Apple/Firebase account connected
+# yet) the app boots, nothing is enqueued, and nothing raises or retries.
+#
+# Multi-line secrets (the .p8 key, the service account JSON) can be pasted
+# as-is or with literal "\n" escapes - an env var dashboard often keeps
+# only one line - and are normalized back to real newlines below.
+<%
+  multiline = ->(value) { value.to_s.gsub('\n', "\n") }
+  apns = ENV.values_at("APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC", "APNS_ENCRYPTION_KEY")
+  fcm = ENV.values_at("FCM_PROJECT_ID", "FCM_ENCRYPTION_KEY")
+%>
+shared:
+<% if apns.all?(&:present?) %>
+  apple:
+    # Token-based auth: https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns
+    key_id: <%= ENV["APNS_KEY_ID"].dump %>
+    team_id: <%= ENV["APNS_TEAM_ID"].dump %>
+    # The app's bundle ID, shown on the app's settings page in the Ruby
+    # Native dashboard.
+    topic: <%= ENV["APNS_TOPIC"].dump %>
+    # The full contents of the AuthKey_XXXXXXXXXX.p8 file.
+    encryption_key: <%= multiline.(ENV["APNS_ENCRYPTION_KEY"]).dump %>
+<% end %>
+<% if fcm.all?(&:present?) %>
+  google:
+    project_id: <%= ENV["FCM_PROJECT_ID"].dump %>
+    # The Firebase service account JSON key, exactly as downloaded. Its
+    # private_key keeps its own "\n" escapes; JSON parsing restores them,
+    # so this one is passed through untouched.
+    encryption_key: <%= ENV["FCM_ENCRYPTION_KEY"].dump %>
+<% end %>

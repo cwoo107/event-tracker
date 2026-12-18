@@ -4,36 +4,92 @@
                photos_attachments: :blob) to avoid an N+1 per thumbnail
     editable - true (default) shows the upload control and delete buttons
     errors   - messages from a rejected upload (Events::PhotosController)
+    notice   - confirmation after an upload or delete; in the app it's
+               toasted (the gallery is swapped by a Turbo Stream, so
+               there's no page load to carry a flash)
 
   Events::PhotosController replaces this whole element by its id after an
   upload or delete, so keep the id on the outermost tag.
+
+  In the app, taking pictures at the event is a core liaison job, so the
+  upload control becomes two thumb-sized buttons - straight to the camera,
+  or several from the library - with live upload progress, and a photo
+  opens full size in the phone's own viewer (QuickLook on iOS), where it
+  can also be shared or saved.
 %>
 <% editable = local_assigns.fetch(:editable, true) %>
 <% errors = local_assigns.fetch(:errors, []) %>
+<% notice = local_assigns[:notice] %>
 <% photos = event.photos.select { |photo| photo.blob.persisted? } %>
+<% accept = Event::PHOTO_CONTENT_TYPES.join(",") %>
 
-<div id="<%= dom_id(event, :photos) %>" class="p-4 border-b border-slate-100">
-  <div class="flex items-center justify-between mb-2">
+<div id="<%= dom_id(event, :photos) %>" class="p-4 border-b border-slate-100 native:border-b-0">
+  <% if notice && native_app? %>
+    <%= native_toast_tag(notice) %>
+  <% end %>
+
+  <div class="flex items-center justify-between mb-2 <%= "native:hidden" if native_app? %>">
     <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
       Photos<% if photos.any? %> <span class="font-normal text-slate-400">(<%= photos.size %>)</span><% end %>
     </p>
 
-    <% if editable %>
+    <% if editable && !native_app? %>
       <%= form_with model: event, url: event_photos_path(event), method: :post,
             data: { controller: "auto-submit" }, class: "group" do |f| %>
         <label class="inline-flex items-center gap-1.5 text-[12px] font-medium text-brand-700 hover:text-brand-800 border border-slate-200 rounded-md px-2.5 py-1.5 bg-white cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600/30 group-data-[direct-uploads-processing]:pointer-events-none group-aria-busy:pointer-events-none">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span class="group-data-[direct-uploads-processing]:hidden group-aria-busy:hidden">Add photos</span>
           <span class="hidden group-data-[direct-uploads-processing]:inline group-aria-busy:inline">Uploading...</span>
-          <%= f.file_field :photos, multiple: true, accept: Event::PHOTO_CONTENT_TYPES.join(","), class: "sr-only",
+          <%= f.file_field :photos, multiple: true, accept: accept, class: "sr-only",
                 data: { direct_upload_url: rails_direct_uploads_url, action: "change->auto-submit#submit" } %>
         </label>
       <% end %>
     <% end %>
   </div>
 
+  <% if editable && native_app? %>
+    <%= form_with model: event, url: event_photos_path(event), method: :post, class: "group mb-3",
+          data: { controller: "auto-submit upload-progress",
+                  action: "direct-uploads:start->upload-progress#start direct-upload:initialize->upload-progress#track " \
+                          "direct-upload:progress->upload-progress#progress direct-upload:error->upload-progress#fail " \
+                          "direct-uploads:end->upload-progress#finish" } do |f| %>
+      <% picker_class = "flex-1 flex items-center justify-center gap-2 min-h-12 rounded-xl text-[15px] font-semibold cursor-pointer " \
+                        "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600/30 " \
+                        "group-aria-busy:pointer-events-none group-aria-busy:opacity-50" %>
+      <div class="flex gap-2">
+        <label class="<%= picker_class %> bg-brand-700 active:bg-brand-800 text-white" <%= tag.attributes(data: native_haptic_data(:impact)) %>>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Take photo
+          <%# One photo at a time from the camera, but named as an array like the
+              library field beside it: both post in this form, and a scalar
+              event[photos] next to event[photos][] is a 400 (Rack can't
+              parse the two shapes together), even with the camera unused. %>
+          <%= f.file_field :photos, multiple: false, name: "#{f.object_name}[photos][]", accept: accept, capture: "environment", class: "sr-only", id: dom_id(event, :camera),
+                data: { direct_upload_url: rails_direct_uploads_url, action: "change->auto-submit#submit" } %>
+        </label>
+        <label class="<%= picker_class %> bg-white active:bg-slate-100 border border-slate-200 text-brand-700">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+          Choose photos
+          <%= f.file_field :photos, multiple: true, accept: accept, class: "sr-only", id: dom_id(event, :library),
+                data: { direct_upload_url: rails_direct_uploads_url, action: "change->auto-submit#submit" } %>
+        </label>
+      </div>
+
+      <div data-upload-progress-target="status" class="hidden mt-3" role="status" aria-live="polite">
+        <div class="flex items-center justify-between gap-3 text-[13px]">
+          <p data-upload-progress-target="label" class="text-slate-600">Uploading...</p>
+          <p data-upload-progress-target="percent" class="font-medium text-slate-500 tabular-nums"></p>
+        </div>
+        <div class="mt-1.5 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div data-upload-progress-target="bar" class="h-full w-0 bg-brand-600 rounded-full transition-[width] duration-200 motion-reduce:transition-none"></div>
+        </div>
+      </div>
+      <p data-upload-progress-target="error" class="hidden mt-3 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[14px] text-rose-700" role="alert"></p>
+    <% end %>
+  <% end %>
+
   <% if errors.any? %>
-    <ul class="mb-2 rounded-md bg-rose-50 border border-rose-200 px-3 py-2 text-[12px] text-rose-700 space-y-0.5">
+    <ul class="mb-2 rounded-md bg-rose-50 border border-rose-200 px-3 py-2 text-[12px] native:text-[14px] text-rose-700 space-y-0.5">
       <% errors.each do |message| %>
         <li><%= message %></li>
       <% end %>
@@ -41,29 +97,47 @@
   <% end %>
 
   <% if photos.any? %>
-    <div class="grid grid-cols-3 gap-2">
+    <div class="grid grid-cols-3 gap-2 native:gap-1.5">
       <% photos.each do |photo| %>
         <div class="relative aspect-square">
-          <%= link_to (photo.variable? ? photo.variant(:large) : photo), target: "_blank", rel: "noopener",
-                class: "block h-full w-full overflow-hidden rounded-md border border-slate-200 bg-slate-50" do %>
-            <% if photo.variable? %>
-              <%= image_tag photo.variant(:thumb), alt: photo.filename.to_s, loading: "lazy", class: "h-full w-full object-cover" %>
-            <% else %>
-              <span class="flex h-full items-center justify-center p-1 text-center text-[11px] text-slate-400 break-all"><%= photo.filename %></span>
+          <% if native_app? %>
+            <%# disposition=attachment: the app opens a file response in the phone's viewer rather than the web view. %>
+            <% full_size = photo.variable? ? rails_representation_path(photo.variant(:large), disposition: "attachment") : rails_blob_path(photo, disposition: "attachment") %>
+            <%= link_to full_size, aria: { label: "Open #{photo.filename}" },
+                  class: "block h-full w-full overflow-hidden rounded-lg bg-slate-100 active:opacity-80" do %>
+              <% if photo.variable? %>
+                <%= image_tag photo.variant(:thumb), alt: photo.filename.to_s, loading: "lazy", class: "h-full w-full object-cover" %>
+              <% else %>
+                <span class="flex h-full items-center justify-center p-1 text-center text-[12px] text-slate-400 break-all"><%= photo.filename %></span>
+              <% end %>
+            <% end %>
+          <% else %>
+            <%= link_to (photo.variable? ? photo.variant(:large) : photo), target: "_blank", rel: "noopener",
+                  class: "block h-full w-full overflow-hidden rounded-md border border-slate-200 bg-slate-50" do %>
+              <% if photo.variable? %>
+                <%= image_tag photo.variant(:thumb), alt: photo.filename.to_s, loading: "lazy", class: "h-full w-full object-cover" %>
+              <% else %>
+                <span class="flex h-full items-center justify-center p-1 text-center text-[11px] text-slate-400 break-all"><%= photo.filename %></span>
+              <% end %>
             <% end %>
           <% end %>
 
           <% if editable %>
+            <%# In the app the visible dot stays small but the button around it is a 44pt target. %>
             <%= button_to event_photo_path(event, photo), method: :delete,
-                  form: { class: "absolute top-1 right-1" },
-                  data: { turbo_confirm: "Delete this photo?" }, aria: { label: "Delete #{photo.filename}" },
-                  class: "w-6 h-6 flex items-center justify-center rounded-full bg-white/90 border border-slate-200 text-slate-500 hover:text-rose-600 cursor-pointer" do %>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  form: { class: "absolute top-1 right-1 native:top-0 native:right-0" },
+                  data: { turbo_confirm: "Delete this photo?", **native_haptic_data(:warning) }, aria: { label: "Delete #{photo.filename}" },
+                  class: "w-6 h-6 native:w-11 native:h-11 flex items-center justify-center rounded-full native:rounded-none bg-white/90 native:bg-transparent border border-slate-200 native:border-0 text-slate-500 hover:text-rose-600 cursor-pointer" do %>
+              <span class="flex items-center justify-center native:w-7 native:h-7 native:rounded-full native:bg-slate-900/55 native:text-white">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </span>
             <% end %>
           <% end %>
         </div>
       <% end %>
     </div>
+  <% elsif native_app? %>
+    <p class="text-[14px] text-slate-400 text-center py-3">No photos from this event yet.</p>
   <% else %>
     <p class="text-[13px] text-slate-400">No photos from this event yet.</p>
   <% end %>

@@ -58,6 +58,36 @@ RSpec.describe "Dashboard event log", type: :request do
     end
   end
 
+  describe "GET /dashboard in the app" do
+    let(:native) { { "User-Agent" => "Ruby Native iOS/1.0/1 iOS/26.0/23A RubyNative/0.21.4" } }
+
+    it "trades Print for a navbar PDF export that the app opens in its file viewer" do
+      get dashboard_path(range: "quarter"), headers: native
+
+      page = Nokogiri::HTML(response.body)
+      button = page.at_css("[data-native-navbar='Dashboard'] [data-native-button]")
+      expect(button["data-native-click"]).to eq("#dashboard-export-pdf")
+      export = page.at_css("a#dashboard-export-pdf")
+      expect(export["href"]).to eq(dashboard_path(range: "quarter", format: :pdf))
+      expect(export["data-turbo"]).to be_nil
+      expect(page.at_css("button[data-controller='print']").ancestors("div").first["class"]).to include("native-hidden")
+    end
+
+    it "replaces the screen on each filter change instead of stacking screens" do
+      get dashboard_path, headers: native
+
+      expect(Nokogiri::HTML(response.body).at_css("form[action='#{dashboard_path}']")["data-turbo-action"]).to eq("replace")
+    end
+
+    it "keeps the web's history entries and full-page PDF link" do
+      get dashboard_path
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("form[action='#{dashboard_path}']")["data-turbo-action"]).to eq("advance")
+      expect(page.at_css("a#dashboard-export-pdf")["data-turbo"]).to eq("false")
+    end
+  end
+
   describe "GET /dashboard.pdf" do
     it "downloads the log as a PDF named for the period" do
       event_on(Date.new(2026, 3, 10), title: "March Event", host: liaison)

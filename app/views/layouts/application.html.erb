@@ -1,8 +1,13 @@
 <!DOCTYPE html>
-<html>
+<%# data-native-app is server-rendered (the app also sets it once its bridge
+    loads) so `native:` styles and the gem's in-app CSS apply from the very
+    first paint instead of snapping in after it. %>
+<html lang="en" <%= "data-native-app" if native_app? %>>
   <head>
     <title><%= content_for(:title) || "USAN Event Liaison Tracker" %></title>
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <%# Pinch zoom is capped in the app only - a native screen doesn't zoom,
+        and the web stays zoomable for accessibility. %>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover<%= ", maximum-scale=1" if native_app? %>">
 
     <%= stylesheet_link_tag :ruby_native %>
     <%= csrf_meta_tags %>
@@ -28,15 +33,36 @@
 
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <%= yield :head %>
   </head>
-  <body class="native-inset bg-slate-50 text-slate-900 antialiased text-[14px] font-sans"
-        style="--app-header-height: <%= native_app? ? "0px" : "64px" %>;">
-  <% if Current.user.present? %>
+  <%# native-inset: in the app the web view runs under the status bar and
+      the translucent native navbar on top, and the tab bar / home indicator
+      at the bottom; its spacers keep content clear of all of them (they're
+      0px on the web). Full-height screens give that space back through
+      --app-header-height - see application.css. %>
+  <body class="native-inset bg-slate-50 text-slate-900 antialiased text-[14px] font-sans">
+    <% signed_in = authenticated? %>
 
-    <%= render "layouts/nav" unless native_app? %>
-    <%= native_tabs_tag %>
+    <%# On every page, signed in or not: a blank identity is how the app
+        learns of a sign-out. authenticated? (not Current.user) because
+        public pages skip require_authentication and would otherwise read as
+        signed out and reset the app. %>
+    <%= native_shell_identity_tag %>
 
+    <% if native_app? %>
+      <%= native_flash_toast_tag %>
+      <% if signed_in %>
+        <%= native_tabs_tag %>
+        <%= native_push_tag %>
+        <%= native_requests_badge_tag %>
+      <% end %>
+    <% elsif signed_in %>
+      <%# Not rendered at all in the app (rather than native-hidden): the tab
+          bar and the More tab replace everything in it, and no native button
+          clicks into it, so it would only cost its queries. %>
+      <%= render "layouts/nav" %>
     <% end %>
+
     <%= yield %>
   </body>
 </html>
