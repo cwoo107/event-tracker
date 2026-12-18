@@ -7,13 +7,15 @@ RSpec.describe EventPush do
   let(:push) { described_class.new(event: event, title: "You're hosting Safety Day", body: "Sat, Mar 13, 10:00 AM") }
 
   describe "#deliver_later_to", :push_configured do
+    # Through /open, so a tap lands on the event even when the app is
+    # working in another of the person's organizations (EventLinksController).
     it "queues one delivery per device, deep-linked to the event" do
       iphone = create(:push_device, owner: user)
       ipad = create(:push_device, owner: user, name: "iPad")
 
       expect { push.deliver_later_to([ user ]) }
         .to push_job_matching(iphone, title: "You're hosting Safety Day", body: "Sat, Mar 13, 10:00 AM",
-                                      data: { path: "/events/#{event.id}" }, thread_id: "event-#{event.id}")
+                                      data: { path: "/events/#{event.id}/open" }, thread_id: "event-#{event.id}")
         .and push_job_matching(ipad, title: "You're hosting Safety Day")
     end
 

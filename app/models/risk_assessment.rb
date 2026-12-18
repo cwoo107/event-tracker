@@ -99,7 +99,7 @@ class RiskAssessment
       reasons << "#{drive_hours.round} drive hours YTD vs a #{average_drive_hours.round(1)} team average"
     end
 
-    triggered_count = [over_pace, high_weekend, high_drive_burden].count(true)
+    triggered_count = [ over_pace, high_weekend, high_drive_burden ].count(true)
 
     level =
       if triggered_count >= 2

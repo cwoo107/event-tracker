@@ -29,6 +29,17 @@ RSpec.describe LiaisonMailer, type: :mailer do
       expect(mail.text_part.body.to_s).to include(event.google_maps_directions_url)
     end
 
+    # Through /open (EventLinksController), so the link works even while the
+    # host is signed in to another of their organizations.
+    it "links to the event by way of its organization-switching link, in both mails" do
+      link = "/events/#{event.id}/open"
+
+      [ mail, described_class.event_assigned(assignment) ].each do |message|
+        expect(message.html_part.body.to_s).to match(%r{href="https?://[^"]+#{link}"})
+        expect(message.text_part.body.to_s).to match(%r{View this event: https?://\S+#{link}$})
+      end
+    end
+
     it "lists the event's location and arrival time" do
       expect(mail.html_part.body.to_s).to include("Grange Hall")
       expect(mail.html_part.body.to_s).to include(event.prep_starts_at.strftime("%-I:%M %p"))

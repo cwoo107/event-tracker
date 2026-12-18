@@ -20,7 +20,7 @@ RSpec.describe NewRequestAlert, :push_configured do
 
     expect { described_class.new(event, by: creator).deliver_later }
       .to push_job_matching(admin_phone, title: "New request: Safety Day", body: "Sat, Mar 13, 10:00 AM · Grange Hall · Needs a host",
-                                         data: { path: "/events/#{event.id}" })
+                                         data: { path: "/events/#{event.id}/open" })
       .and push_job_matching(coordinator_phone, title: "New request: Safety Day")
       .and have_enqueued_job(ApplicationPushNotificationJob).exactly(2).times
   end

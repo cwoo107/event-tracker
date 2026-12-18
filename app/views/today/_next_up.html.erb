@@ -4,8 +4,11 @@
 <% checklist = ChecklistProgress.for(event) %>
 <% hosts = event.host_assignments %>
 <% origin = event.drive_origin_event %>
+<%# Always brand green rather than status_bg_class: next up is by
+    definition one you're hosting and haven't finished (HostSchedule#next_up),
+    and the white header text needs a dark ground. %>
 <article class="bg-white border border-slate-200 rounded-lg overflow-hidden" aria-labelledby="next-up-title">
-  <%= link_to event_path(event), class: "block #{status_bg_class(event)} px-4 py-3.5 text-white" do %>
+  <%= link_to event_path(event), class: "block bg-brand-700 px-4 py-3.5 text-white" do %>
     <div class="flex items-center justify-between gap-3">
       <p class="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-white/70">
         <% if schedule.in_progress?(event) %>

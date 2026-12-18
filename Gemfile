@@ -96,6 +96,6 @@ end
 gem "ruby_native", "~> 0.21.4"
 # Sends the native app's push notifications straight to APNs and FCM;
 # Ruby Native's device-registration endpoint is built against its schema
-gem "action_push_native"
+gem "action_push_native", "~> 0.3.1"
 
 gem "herb", "~> 0.11.3", group: :development

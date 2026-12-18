@@ -17,7 +17,7 @@ RSpec.describe HostRemovalNotice, :push_configured do
     expect { described_class.new(assignment, by: coordinator).deliver_later }
       .to push_job_matching(device, title: "Removed from Safety Day",
                                     body: "Sat, Mar 13, 10:00 AM. Cora L. took you off this event.",
-                                    data: { path: "/events/#{event.id}" })
+                                    data: { path: "/events/#{event.id}/open" })
   end
 
   it "doesn't notify someone who removed themselves" do

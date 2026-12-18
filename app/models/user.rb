@@ -50,6 +50,6 @@ class User < ApplicationRecord
     return name if former_member?
 
     first, *rest = name.split
-    [first, rest.last&.first&.+(".")].compact.join(" ")
+    [ first, rest.last&.first&.+(".") ].compact.join(" ")
   end
 end

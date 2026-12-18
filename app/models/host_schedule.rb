@@ -47,11 +47,13 @@ class HostSchedule
 
   # The event to get ready for: the first one whose on-site window (prep
   # through teardown) hasn't finished yet, so an event stays "next" while
-  # it's still being run, not only until it starts.
+  # it's still being run, not only until it starts. One already marked
+  # completed is done whatever the clock says - it sits with today's
+  # wrapped rows instead.
   def next_up
     return @next_up if defined?(@next_up)
 
-    @next_up = events.detect { |event| event.teardown_ends_at >= now }
+    @next_up = events.detect { |event| !event.completed? && event.teardown_ends_at >= now }
   end
 
   def in_progress?(event)

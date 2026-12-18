@@ -1,6 +1,8 @@
 # One push notification about an event, sent to every device each
 # recipient has registered with the native app. Tapping it opens the
-# event (`path` is what Ruby Native's tap handler reads).
+# event (`path` is what Ruby Native's tap handler reads) by way of
+# open_event_path, which first switches to the event's organization when
+# the app is working in another one of theirs.
 #
 # Recipients without a deliverable device - no app installed, or no
 # Apple/Firebase credentials configured yet (see
@@ -49,7 +51,7 @@ class EventPush
 
   def notification(name_account:)
     ApplicationPushNotification
-      .with_data(path: event_path(event))
+      .with_data(path: open_event_path(event))
       .new(
         title: title,
         body: name_account ? "#{body} · #{event.account.name}" : body,

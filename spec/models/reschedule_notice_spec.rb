@@ -17,7 +17,7 @@ RSpec.describe RescheduleNotice, :push_configured do
 
     expect { described_class.new(event, by: coordinator).deliver_later }
       .to push_job_matching(device, title: "Rescheduled: Safety Day", body: "Now Sat, Mar 13, 1:00 PM (was 10:00 AM)",
-                                    data: { path: "/events/#{event.id}" })
+                                    data: { path: "/events/#{event.id}/open" })
   end
 
   it "repeats the old date when the day changed too" do

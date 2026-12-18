@@ -55,6 +55,14 @@ RSpec.describe HostSchedule do
       expect(schedule.today_events).to eq([ done, running, later ])
     end
 
+    it "skips an event already marked completed, leaving it among today's wrapped rows" do
+      wrapped_early = hosted_event(at(10, 8, 30)).tap { |event| event.update!(status: :completed) }
+      later = hosted_event(at(10, 14))
+
+      expect(schedule.next_up).to eq(later)
+      expect(schedule.rest_of_today).to eq([ wrapped_early ])
+    end
+
     it "can be a later day when today is done" do
       hosted_event(at(10, 6))
       friday = hosted_event(at(12, 10))

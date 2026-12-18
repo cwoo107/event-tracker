@@ -24,6 +24,9 @@ Rails.application.routes.draw do
     resources :photos, only: [ :create, :destroy ], module: :events
     resources :checklist_items, only: :update, module: :events
   end
+  # An event link from outside the app's current organization (push
+  # notifications, emails) - see EventLinksController.
+  get "events/:id/open", to: "event_links#show", as: :open_event
 
   resource :settings, only: [ :edit, :update ]
   post "settings/reset", to: "settings#reset", as: :reset_settings

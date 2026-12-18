@@ -18,7 +18,7 @@ RSpec.describe AssignmentAnnouncement do
 
     expect { described_class.new(assignment).deliver_later }
       .to push_job_matching(device, title: "You're hosting Safety Day", body: "Sat, Mar 13, 10:00 AM · Grange Hall",
-                                    data: { path: "/events/#{event.id}" })
+                                    data: { path: "/events/#{event.id}/open" })
   end
 
   it "says co-hosting for a secondary host", :push_configured do
