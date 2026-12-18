@@ -39,8 +39,7 @@ RSpec.describe "Auth screens", type: :request do
   {
     "sign in" => -> { new_session_path },
     "sign up" => -> { new_registration_path },
-    "forgot password" => -> { new_password_path },
-    "set a new password" => -> { edit_password_path(create(:user).password_reset_token) }
+    "forgot password" => -> { new_password_path }
   }.each do |screen, path|
     describe screen do
       it "renders as an undismissable form modal in the app" do
@@ -67,6 +66,16 @@ RSpec.describe "Auth screens", type: :request do
         expect(response.body).to include("811 Know what&#39;s below.")
         expect(response.body).to match(%r{<a data-native-presentation="modal" class="[^"]*" href="/privacy">Privacy policy</a>})
       end
+    end
+  end
+
+  describe "set a new password" do
+    it "blanks the navbar title like the other signed-out screens" do
+      get edit_password_path(create(:user).password_reset_token), headers: ios_app
+
+      navbars = Nokogiri::HTML(response.body).css("[data-native-navbar]")
+      expect(navbars.size).to eq(1)
+      expect(navbars.first["data-native-navbar-title"]).to eq("false")
     end
   end
 
