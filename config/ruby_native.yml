@@ -156,12 +156,19 @@ errors:
 # linked-domain `android:` block above is filled in, merge `firebase:` into
 # it rather than keeping two `android:` keys.
 # https://rubynative.com/docs/android/push-notifications
-<% firebase = ENV.values_at("FIREBASE_ANDROID_APP_ID", "FIREBASE_ANDROID_API_KEY", "FCM_PROJECT_ID", "FIREBASE_SENDER_ID") %>
-<% if firebase.all?(&:present?) %>
+#
+# The ERB control tags sit inside comments on purpose: the ruby_native CLI
+# reads this file without running ERB, and a bare tag on its own line stops
+# it parsing (it then can't see the linked app_id below).
+# <% firebase = ENV.values_at("FIREBASE_ANDROID_APP_ID", "FIREBASE_ANDROID_API_KEY", "FCM_PROJECT_ID", "FIREBASE_SENDER_ID") %>
+# <% if firebase.all?(&:present?) %>
 android:
   firebase:
     app_id: <%= firebase[0].dump %>     # client > client_info > mobilesdk_app_id
     api_key: <%= firebase[1].dump %>    # client > api_key > current_key
     project_id: <%= firebase[2].dump %> # project_info > project_id
     sender_id: <%= firebase[3].dump %>  # project_info > project_number
-<% end %>
+# <% end %>
+
+ruby_native:
+  app_id: app_ins4kmdp
