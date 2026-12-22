@@ -43,7 +43,7 @@ RSpec.describe "Events in the calendar pop-up", type: :request do
     it "keeps the full-page form, which also takes ?date=" do
       get new_event_path(date: "2027-03-10")
 
-      expect(response.body).to include("New event request", 'value="2027-03-10T10:00:00"')
+      expect(response.body).to include("New Event", 'value="2027-03-10T10:00:00"')
       expect(response.body).not_to include('<turbo-frame id="modal">')
     end
 

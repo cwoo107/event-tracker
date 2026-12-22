@@ -56,7 +56,7 @@
     <% else %>
       <%= link_to "Cancel", map_path, class: btn_class(:quiet) %>
     <% end %>
-    <%# Primary, not lime: the nav's "New event request" is this screen's one lime CTA. %>
+    <%# Primary, not lime: the nav's "New Event" is this screen's one lime CTA. %>
     <%= f.submit "Create event", id: "event_form_submit", data: { turbo_submits_with: "Creating..." }, class: btn_class(:primary) %>
   </div>
 <% end %>

@@ -1,6 +1,6 @@
 <% content_for :title, "Today | USAN Event Liaison Tracker" %>
 <%= native_navbar_tag("Today") do |navbar| %>
-  <% navbar.button "New event request", icon: "plus", icons: { android: "add" }, href: new_event_path %>
+  <% navbar.button "New Event", icon: "plus", icons: { android: "add" }, href: new_event_path %>
 <% end %>
 
 <% schedule_shown = @briefing.show_schedule? %>

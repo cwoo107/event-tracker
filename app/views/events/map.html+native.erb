@@ -11,7 +11,7 @@
 <%= native_navbar_tag("Events", pull_to_refresh: false) do |navbar| %>
   <%= navbar.segment "Map", href: map_path, selected: true %>
   <%= navbar.segment "List", href: events_path(@filter.shared_params) %>
-  <%= navbar.button "New event request", icon: "plus", icons: { android: "add" }, href: new_event_path %>
+  <%= navbar.button "New Event", icon: "plus", icons: { android: "add" }, href: new_event_path %>
 <% end %>
 
 <div class="relative h-app-screen overflow-hidden bg-[#eef2ef]" data-controller="selection">

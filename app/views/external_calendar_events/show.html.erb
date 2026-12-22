@@ -49,7 +49,7 @@
         <%= link_to "Open in Google Calendar", external.html_link, target: "_blank", rel: "noopener",
               class: "#{btn_class(:secondary)} native:min-h-12 native:text-[15px] native:flex native:items-center native:justify-center native:rounded-xl" %>
       <% end %>
-      <%# Primary, not lime: the nav's "New event request" is already this screen's lime CTA. %>
+      <%# Primary, not lime: the nav's "New Event" is already this screen's lime CTA. %>
       <%= link_to new_event_path(external_calendar_event_id: external.id),
             class: "flex items-center justify-center gap-1.5 #{btn_class(:primary)} native:min-h-12 native:rounded-xl" do %>
         Convert to event
